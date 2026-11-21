@@ -1,0 +1,1288 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_Koncert" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.52.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.6.0">
+  <bpmn:collaboration id="Collaboration_Koncert">
+    <bpmn:participant id="Participant_AdriaSound" name="ADRIASOUND EVENTS – ORGANIZACIJA KONCERTA U PULSKOJ ARENI" processRef="Process_Koncert" />
+    <bpmn:participant id="P_Menadzment" name="MENADŽMENT IZVOĐAČA" />
+    <bpmn:participant id="P_Sigurnost" name="POLICIJA, VATROGASCI I ZAŠTITARSKE SLUŽBE" />
+    <bpmn:participant id="P_Meteo" name="METEOROLOŠKI SUSTAV" />
+    <bpmn:participant id="P_GradSponzori" name="GRAD PULA I SPONZORI" />
+    <bpmn:participant id="P_Ulaznice" name="SUSTAV ZA PRODAJU ULAZNICA (Eventim.hr / Entrio)" />
+    <bpmn:participant id="Participant_049iqye" name="GRAD PULA" />
+    <bpmn:messageFlow id="M01" sourceRef="T_KontaktiratiMenadzment" targetRef="P_Menadzment" />
+    <bpmn:messageFlow id="M02" sourceRef="T_Pregovarati" targetRef="P_Menadzment" />
+    <bpmn:messageFlow id="M03" sourceRef="P_Menadzment" targetRef="E_OdgovorPonuda" />
+    <bpmn:messageFlow id="M04" sourceRef="T_PotpisatiUgovor" targetRef="P_Menadzment" />
+    <bpmn:messageFlow id="M05" sourceRef="T_VoditiKomunikaciju" targetRef="P_Menadzment" />
+    <bpmn:messageFlow id="M06" sourceRef="T_PokrenutiProdaju" targetRef="P_Ulaznice" />
+    <bpmn:messageFlow id="M07" sourceRef="P_Ulaznice" targetRef="B_SlabaProdaja" />
+    <bpmn:messageFlow id="M08" sourceRef="P_Ulaznice" targetRef="B_Rasprodano" />
+    <bpmn:messageFlow id="M09" sourceRef="T_KoordiniratiSigurnost" targetRef="P_Sigurnost" />
+    <bpmn:messageFlow id="M10" sourceRef="P_Meteo" targetRef="B_Vrijeme" />
+    <bpmn:messageFlow id="M11" sourceRef="T_PoslatiIzvjesce" targetRef="P_GradSponzori" />
+    <bpmn:messageFlow id="Flow_03e3zb5" sourceRef="T_RezerviratiProstor" targetRef="Participant_049iqye" />
+  </bpmn:collaboration>
+  <bpmn:message id="Message_OdgovorPonuda" name="odgovor_na_ponudu">
+    <bpmn:extensionElements>
+      <zeebe:subscription correlationKey="=koncertId" />
+    </bpmn:extensionElements>
+  </bpmn:message>
+  <bpmn:message id="Message_SlabaProdaja" name="slaba_prodaja">
+    <bpmn:extensionElements>
+      <zeebe:subscription correlationKey="=koncertId" />
+    </bpmn:extensionElements>
+  </bpmn:message>
+  <bpmn:message id="Message_Rasprodano" name="ulaznice_rasprodane">
+    <bpmn:extensionElements>
+      <zeebe:subscription correlationKey="=koncertId" />
+    </bpmn:extensionElements>
+  </bpmn:message>
+  <bpmn:message id="Message_Vrijeme" name="upozorenje_vrijeme">
+    <bpmn:extensionElements>
+      <zeebe:subscription correlationKey="=koncertId" />
+    </bpmn:extensionElements>
+  </bpmn:message>
+  <bpmn:process id="Process_Koncert" name="Organizacija koncerta u Pulskoj Areni" isExecutable="true">
+    <bpmn:laneSet id="LaneSet_Koncert">
+      <bpmn:lane id="L_Mkt" name="Marketinški tim">
+        <bpmn:flowNodeRef>T_StrategijaOglasavanja</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_PokrenutiProdaju</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_PratitiProdaju</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_ObavijestitiPubliku</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_MergeProdaja</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_DodatnaKampanja</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_SponzorskeSuradnje</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_Kampanja</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_ProdavatiMerch</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_PovratneInformacije</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_FinancijskoIzvjesce</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>B_Rasprodano</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>B_SlabaProdaja</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="L_Prod" name="Produkcijski tim">
+        <bpmn:flowNodeRef>GW_SplitPriprema</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_TehnickaDokumentacija</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_PlanPozornice</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_KoordiniratiOpremu</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_MergeProba</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_TehnickaProba</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_Problemi</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_Prilagoditi</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_PrilagoditiKonfiguraciju</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_ZamjenskaOprema</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_JoinPriprema</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_MergeDanKoncerta</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_KoncertZapoceo</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_SplitKoncert</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_NadziratiEfekte</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_JoinKoncert</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_KoncertZavrsen</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_SplitZavrsetak</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_Demontaza</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_JoinZavrsetak</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>SP_DanKoncerta</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="L_Org" name="Organizacijski tim">
+        <bpmn:flowNodeRef>T_VoditiKomunikaciju</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_PratitiObveze</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_OdlukaOdgoda</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_Odgoda</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_SljedeciDan</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_PomaknutiRaspored</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_MergeOdgoda</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_NadziratiSigurnost</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_CiscenjeArene</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_ArenaVracena</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>B_Vrijeme</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_RezerviratiProstor</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="L_Uprava" name="Uprava tvrtke">
+        <bpmn:flowNodeRef>Start_Odluka</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_MergeIzvodjac</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_OdabratiIzvodjaca</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_KontaktiratiMenadzment</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_Pregovarati</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>E_OdgovorPonuda</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_PonudaPrihvacena</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_SplitUgovor</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_PripremitiUgovor</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_IzraditiProracun</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>GW_JoinUgovor</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_PotpisatiUgovor</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_ZatvoritiUgovore</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>T_PoslatiIzvjesce</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_Zakljuceno</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Start_Odluka" name="Donesena odluka o održavanju koncerta">
+      <bpmn:outgoing>F01</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:exclusiveGateway id="GW_MergeIzvodjac">
+      <bpmn:incoming>F01</bpmn:incoming>
+      <bpmn:incoming>F07</bpmn:incoming>
+      <bpmn:outgoing>F02</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="T_OdabratiIzvodjaca" name="Odabrati glavnog izvođača">
+      <bpmn:incoming>F02</bpmn:incoming>
+      <bpmn:outgoing>F03</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sendTask id="T_KontaktiratiMenadzment" name="Kontaktirati menadžment izvođača">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="kontaktirati-menadzment" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>F03</bpmn:incoming>
+      <bpmn:outgoing>F04</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:userTask id="T_Pregovarati" name="Pregovarati o uvjetima nastupa">
+      <bpmn:incoming>F04</bpmn:incoming>
+      <bpmn:outgoing>F05</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:intermediateCatchEvent id="E_OdgovorPonuda" name="Pristigao odgovor na ponudu">
+      <bpmn:incoming>F05</bpmn:incoming>
+      <bpmn:outgoing>F06</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MED_OdgovorPonuda" messageRef="Message_OdgovorPonuda" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:exclusiveGateway id="GW_PonudaPrihvacena" name="Ponuda prihvaćena?">
+      <bpmn:incoming>F06</bpmn:incoming>
+      <bpmn:outgoing>F07</bpmn:outgoing>
+      <bpmn:outgoing>F08</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:parallelGateway id="GW_SplitUgovor">
+      <bpmn:incoming>F08</bpmn:incoming>
+      <bpmn:outgoing>F09</bpmn:outgoing>
+      <bpmn:outgoing>F10</bpmn:outgoing>
+      <bpmn:outgoing>F11</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:userTask id="T_PripremitiUgovor" name="Pravno pripremiti ugovor">
+      <bpmn:incoming>F09</bpmn:incoming>
+      <bpmn:outgoing>F12</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="T_IzraditiProracun" name="Izraditi preliminarni proračun">
+      <bpmn:incoming>F10</bpmn:incoming>
+      <bpmn:outgoing>F13</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:parallelGateway id="GW_JoinUgovor">
+      <bpmn:incoming>F12</bpmn:incoming>
+      <bpmn:incoming>F13</bpmn:incoming>
+      <bpmn:incoming>F14</bpmn:incoming>
+      <bpmn:outgoing>F15</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:userTask id="T_PotpisatiUgovor" name="Potpisati ugovor s izvođačem">
+      <bpmn:incoming>F15</bpmn:incoming>
+      <bpmn:outgoing>F16</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:parallelGateway id="GW_SplitPriprema">
+      <bpmn:incoming>F16</bpmn:incoming>
+      <bpmn:outgoing>F17</bpmn:outgoing>
+      <bpmn:outgoing>F18</bpmn:outgoing>
+      <bpmn:outgoing>F19</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:userTask id="T_VoditiKomunikaciju" name="Voditi komunikaciju s izvođačem, dobavljačima i gradskim službama">
+      <bpmn:incoming>F17</bpmn:incoming>
+      <bpmn:outgoing>F20</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="T_PratitiObveze" name="Pratiti realizaciju ugovorenih obveza">
+      <bpmn:incoming>F20</bpmn:incoming>
+      <bpmn:outgoing>F21</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="T_TehnickaDokumentacija" name="Izraditi tehničku dokumentaciju">
+      <bpmn:incoming>F18</bpmn:incoming>
+      <bpmn:outgoing>F22</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="T_PlanPozornice" name="Izraditi plan pozornice, rasvjete i ozvučenja">
+      <bpmn:incoming>F22</bpmn:incoming>
+      <bpmn:outgoing>F23</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:manualTask id="T_KoordiniratiOpremu" name="Koordinirati dostavu i postavljanje opreme">
+      <bpmn:incoming>F23</bpmn:incoming>
+      <bpmn:outgoing>F24</bpmn:outgoing>
+    </bpmn:manualTask>
+    <bpmn:exclusiveGateway id="GW_MergeProba">
+      <bpmn:incoming>F24</bpmn:incoming>
+      <bpmn:incoming>F31</bpmn:incoming>
+      <bpmn:incoming>F32</bpmn:incoming>
+      <bpmn:outgoing>F25</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:manualTask id="T_TehnickaProba" name="Organizirati tehničku probu izvođača">
+      <bpmn:incoming>F25</bpmn:incoming>
+      <bpmn:outgoing>F26</bpmn:outgoing>
+    </bpmn:manualTask>
+    <bpmn:exclusiveGateway id="GW_Problemi" name="Problemi sa zvukom ili rasvjetom?">
+      <bpmn:incoming>F26</bpmn:incoming>
+      <bpmn:outgoing>F27</bpmn:outgoing>
+      <bpmn:outgoing>F28</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="GW_Prilagoditi" name="Moguće prilagoditi konfiguraciju?">
+      <bpmn:incoming>F28</bpmn:incoming>
+      <bpmn:outgoing>F29</bpmn:outgoing>
+      <bpmn:outgoing>F30</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:manualTask id="T_PrilagoditiKonfiguraciju" name="Prilagoditi tehničku konfiguraciju">
+      <bpmn:incoming>F29</bpmn:incoming>
+      <bpmn:outgoing>F31</bpmn:outgoing>
+    </bpmn:manualTask>
+    <bpmn:userTask id="T_ZamjenskaOprema" name="Pronaći zamjensku opremu kod lokalnih dobavljača">
+      <bpmn:incoming>F30</bpmn:incoming>
+      <bpmn:outgoing>F32</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="T_StrategijaOglasavanja" name="Osmisliti strategiju oglašavanja">
+      <bpmn:incoming>F19</bpmn:incoming>
+      <bpmn:outgoing>F33</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sendTask id="T_PokrenutiProdaju" name="Pokrenuti prodaju ulaznica">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="pokrenuti-prodaju" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>F33</bpmn:incoming>
+      <bpmn:outgoing>F34</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:userTask id="T_PratitiProdaju" name="Pratiti prodaju ulaznica">
+      <bpmn:incoming>F34</bpmn:incoming>
+      <bpmn:outgoing>F35</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sendTask id="T_ObavijestitiPubliku" name="Obavijestiti publiku o rasprodanim ulaznicama">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="obavijestiti-publiku" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>F36</bpmn:incoming>
+      <bpmn:outgoing>F37</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:exclusiveGateway id="GW_MergeProdaja">
+      <bpmn:incoming>F35</bpmn:incoming>
+      <bpmn:incoming>F37</bpmn:incoming>
+      <bpmn:outgoing>F41</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="T_DodatnaKampanja" name="Pokrenuti dodatnu kampanju">
+      <bpmn:incoming>F38</bpmn:incoming>
+      <bpmn:outgoing>F39</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="T_SponzorskeSuradnje" name="Aktivirati sponzorske suradnje">
+      <bpmn:incoming>F39</bpmn:incoming>
+      <bpmn:outgoing>F40</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:endEvent id="End_Kampanja" name="Dodatna kampanja pokrenuta">
+      <bpmn:incoming>F40</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:parallelGateway id="GW_JoinPriprema">
+      <bpmn:incoming>F21</bpmn:incoming>
+      <bpmn:incoming>F27</bpmn:incoming>
+      <bpmn:incoming>F41</bpmn:incoming>
+      <bpmn:outgoing>F42</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:exclusiveGateway id="GW_MergeDanKoncerta">
+      <bpmn:incoming>F42</bpmn:incoming>
+      <bpmn:incoming>F50</bpmn:incoming>
+      <bpmn:outgoing>F43</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:subProcess id="SP_DanKoncerta" name="Provesti pripreme na dan koncerta">
+      <bpmn:incoming>F43</bpmn:incoming>
+      <bpmn:outgoing>F51</bpmn:outgoing>
+      <bpmn:startEvent id="SP_Start" name="Dan koncerta započeo">
+        <bpmn:outgoing>S01</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:parallelGateway id="SP_Split">
+        <bpmn:incoming>S01</bpmn:incoming>
+        <bpmn:outgoing>S02</bpmn:outgoing>
+        <bpmn:outgoing>S03</bpmn:outgoing>
+        <bpmn:outgoing>S04</bpmn:outgoing>
+      </bpmn:parallelGateway>
+      <bpmn:userTask id="T_NadziratiDolazak" name="Nadzirati dolazak izvođača i publike">
+        <bpmn:incoming>S02</bpmn:incoming>
+        <bpmn:outgoing>S05</bpmn:outgoing>
+      </bpmn:userTask>
+      <bpmn:userTask id="T_KoordiniratiSigurnost" name="Koordinirati sigurnost događaja">
+        <bpmn:incoming>S05</bpmn:incoming>
+        <bpmn:outgoing>S06</bpmn:outgoing>
+      </bpmn:userTask>
+      <bpmn:manualTask id="T_ProvjeritiZvuk" name="Provjeriti zvuk, svjetlo i specijalne efekte">
+        <bpmn:incoming>S03</bpmn:incoming>
+        <bpmn:outgoing>S07</bpmn:outgoing>
+      </bpmn:manualTask>
+      <bpmn:userTask id="T_KoordiniratiMedije" name="Koordinirati informacije s medijima i sponzorima">
+        <bpmn:incoming>S04</bpmn:incoming>
+        <bpmn:outgoing>S08</bpmn:outgoing>
+      </bpmn:userTask>
+      <bpmn:parallelGateway id="SP_Join">
+        <bpmn:incoming>S06</bpmn:incoming>
+        <bpmn:incoming>S07</bpmn:incoming>
+        <bpmn:incoming>S08</bpmn:incoming>
+        <bpmn:outgoing>S09</bpmn:outgoing>
+      </bpmn:parallelGateway>
+      <bpmn:endEvent id="SP_End" name="Pripreme na dan koncerta završene">
+        <bpmn:incoming>S09</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="S01" sourceRef="SP_Start" targetRef="SP_Split" />
+      <bpmn:sequenceFlow id="S02" sourceRef="SP_Split" targetRef="T_NadziratiDolazak" />
+      <bpmn:sequenceFlow id="S03" sourceRef="SP_Split" targetRef="T_ProvjeritiZvuk" />
+      <bpmn:sequenceFlow id="S04" sourceRef="SP_Split" targetRef="T_KoordiniratiMedije" />
+      <bpmn:sequenceFlow id="S05" sourceRef="T_NadziratiDolazak" targetRef="T_KoordiniratiSigurnost" />
+      <bpmn:sequenceFlow id="S06" sourceRef="T_KoordiniratiSigurnost" targetRef="SP_Join" />
+      <bpmn:sequenceFlow id="S07" sourceRef="T_ProvjeritiZvuk" targetRef="SP_Join" />
+      <bpmn:sequenceFlow id="S08" sourceRef="T_KoordiniratiMedije" targetRef="SP_Join" />
+      <bpmn:sequenceFlow id="S09" sourceRef="SP_Join" targetRef="SP_End" />
+    </bpmn:subProcess>
+    <bpmn:userTask id="T_OdlukaOdgoda" name="Donijeti odluku o pomicanju ili odgodi koncerta">
+      <bpmn:incoming>F44</bpmn:incoming>
+      <bpmn:outgoing>F45</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="GW_Odgoda" name="Koncert odgođen za drugi dan?">
+      <bpmn:incoming>F45</bpmn:incoming>
+      <bpmn:outgoing>F46</bpmn:outgoing>
+      <bpmn:outgoing>F47</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:intermediateCatchEvent id="E_SljedeciDan" name="Nakon jednog dana">
+      <bpmn:incoming>F46</bpmn:incoming>
+      <bpmn:outgoing>F48</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="TED_SljedeciDan">
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">P1D</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:userTask id="T_PomaknutiRaspored" name="Pomaknuti raspored koncerta">
+      <bpmn:incoming>F47</bpmn:incoming>
+      <bpmn:outgoing>F49</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="GW_MergeOdgoda">
+      <bpmn:incoming>F48</bpmn:incoming>
+      <bpmn:incoming>F49</bpmn:incoming>
+      <bpmn:outgoing>F50</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:intermediateThrowEvent id="E_KoncertZapoceo" name="Koncert započeo">
+      <bpmn:incoming>F51</bpmn:incoming>
+      <bpmn:outgoing>F52</bpmn:outgoing>
+    </bpmn:intermediateThrowEvent>
+    <bpmn:parallelGateway id="GW_SplitKoncert">
+      <bpmn:incoming>F52</bpmn:incoming>
+      <bpmn:outgoing>F53</bpmn:outgoing>
+      <bpmn:outgoing>F54</bpmn:outgoing>
+      <bpmn:outgoing>F55</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:userTask id="T_NadziratiSigurnost" name="Nadzirati sigurnost publike">
+      <bpmn:incoming>F53</bpmn:incoming>
+      <bpmn:outgoing>F56</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:manualTask id="T_NadziratiEfekte" name="Nadzirati zvuk, svjetlo i specijalne efekte">
+      <bpmn:incoming>F54</bpmn:incoming>
+      <bpmn:outgoing>F57</bpmn:outgoing>
+    </bpmn:manualTask>
+    <bpmn:manualTask id="T_ProdavatiMerch" name="Prodavati rekvizite, merchandise, hranu i piće">
+      <bpmn:incoming>F55</bpmn:incoming>
+      <bpmn:outgoing>F58</bpmn:outgoing>
+    </bpmn:manualTask>
+    <bpmn:parallelGateway id="GW_JoinKoncert">
+      <bpmn:incoming>F56</bpmn:incoming>
+      <bpmn:incoming>F57</bpmn:incoming>
+      <bpmn:incoming>F58</bpmn:incoming>
+      <bpmn:outgoing>F59</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:intermediateThrowEvent id="E_KoncertZavrsen" name="Koncert završen">
+      <bpmn:incoming>F59</bpmn:incoming>
+      <bpmn:outgoing>F60</bpmn:outgoing>
+    </bpmn:intermediateThrowEvent>
+    <bpmn:parallelGateway id="GW_SplitZavrsetak">
+      <bpmn:incoming>F60</bpmn:incoming>
+      <bpmn:outgoing>F61</bpmn:outgoing>
+      <bpmn:outgoing>F62</bpmn:outgoing>
+      <bpmn:outgoing>F63</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:manualTask id="T_CiscenjeArene" name="Organizirati čišćenje Arene">
+      <bpmn:incoming>F61</bpmn:incoming>
+      <bpmn:outgoing>F64</bpmn:outgoing>
+    </bpmn:manualTask>
+    <bpmn:intermediateThrowEvent id="E_ArenaVracena" name="Arena vraćena u prvobitno stanje">
+      <bpmn:incoming>F64</bpmn:incoming>
+      <bpmn:outgoing>F65</bpmn:outgoing>
+    </bpmn:intermediateThrowEvent>
+    <bpmn:manualTask id="T_Demontaza" name="Demontirati i prikupiti opremu">
+      <bpmn:incoming>F62</bpmn:incoming>
+      <bpmn:outgoing>F66</bpmn:outgoing>
+    </bpmn:manualTask>
+    <bpmn:userTask id="T_PovratneInformacije" name="Prikupiti povratne informacije od publike i sponzora">
+      <bpmn:incoming>F63</bpmn:incoming>
+      <bpmn:outgoing>F67</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="T_FinancijskoIzvjesce" name="Izraditi završno financijsko izvješće">
+      <bpmn:incoming>F67</bpmn:incoming>
+      <bpmn:outgoing>F68</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:parallelGateway id="GW_JoinZavrsetak">
+      <bpmn:incoming>F65</bpmn:incoming>
+      <bpmn:incoming>F66</bpmn:incoming>
+      <bpmn:incoming>F68</bpmn:incoming>
+      <bpmn:outgoing>F69</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:userTask id="T_ZatvoritiUgovore" name="Zatvoriti sve ugovore i račune">
+      <bpmn:incoming>F69</bpmn:incoming>
+      <bpmn:outgoing>F70</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sendTask id="T_PoslatiIzvjesce" name="Poslati završno izvješće gradu Puli i sponzorima">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="poslati-izvjesce" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>F70</bpmn:incoming>
+      <bpmn:outgoing>F71</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="End_Zakljuceno" name="Organizacija koncerta zaključena">
+      <bpmn:incoming>F71</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:boundaryEvent id="B_Vrijeme" name="Primljeno upozorenje o nepovoljnom vremenu" attachedToRef="SP_DanKoncerta">
+      <bpmn:outgoing>F44</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MED_Vrijeme" messageRef="Message_Vrijeme" />
+    </bpmn:boundaryEvent>
+    <bpmn:boundaryEvent id="B_Rasprodano" name="Primljena obavijest o rasprodanim ulaznicama" attachedToRef="T_PratitiProdaju">
+      <bpmn:outgoing>F36</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MED_Rasprodano" messageRef="Message_Rasprodano" />
+    </bpmn:boundaryEvent>
+    <bpmn:boundaryEvent id="B_SlabaProdaja" name="Primljena obavijest o slaboj prodaji" cancelActivity="false" attachedToRef="T_PratitiProdaju">
+      <bpmn:outgoing>F38</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MED_SlabaProdaja" messageRef="Message_SlabaProdaja" />
+    </bpmn:boundaryEvent>
+    <bpmn:sequenceFlow id="F01" sourceRef="Start_Odluka" targetRef="GW_MergeIzvodjac" />
+    <bpmn:sequenceFlow id="F07" name="Ne" sourceRef="GW_PonudaPrihvacena" targetRef="GW_MergeIzvodjac">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=ponudaPrihvacena = false</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F02" sourceRef="GW_MergeIzvodjac" targetRef="T_OdabratiIzvodjaca" />
+    <bpmn:sequenceFlow id="F03" sourceRef="T_OdabratiIzvodjaca" targetRef="T_KontaktiratiMenadzment" />
+    <bpmn:sequenceFlow id="F04" sourceRef="T_KontaktiratiMenadzment" targetRef="T_Pregovarati" />
+    <bpmn:sequenceFlow id="F05" sourceRef="T_Pregovarati" targetRef="E_OdgovorPonuda" />
+    <bpmn:sequenceFlow id="F06" sourceRef="E_OdgovorPonuda" targetRef="GW_PonudaPrihvacena" />
+    <bpmn:sequenceFlow id="F08" name="Da" sourceRef="GW_PonudaPrihvacena" targetRef="GW_SplitUgovor">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=ponudaPrihvacena = true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F09" sourceRef="GW_SplitUgovor" targetRef="T_PripremitiUgovor" />
+    <bpmn:sequenceFlow id="F10" sourceRef="GW_SplitUgovor" targetRef="T_IzraditiProracun" />
+    <bpmn:sequenceFlow id="F11" sourceRef="GW_SplitUgovor" targetRef="T_RezerviratiProstor" />
+    <bpmn:sequenceFlow id="F12" sourceRef="T_PripremitiUgovor" targetRef="GW_JoinUgovor" />
+    <bpmn:sequenceFlow id="F13" sourceRef="T_IzraditiProracun" targetRef="GW_JoinUgovor" />
+    <bpmn:sequenceFlow id="F14" sourceRef="T_RezerviratiProstor" targetRef="GW_JoinUgovor" />
+    <bpmn:sequenceFlow id="F15" sourceRef="GW_JoinUgovor" targetRef="T_PotpisatiUgovor" />
+    <bpmn:sequenceFlow id="F16" sourceRef="T_PotpisatiUgovor" targetRef="GW_SplitPriprema" />
+    <bpmn:sequenceFlow id="F17" sourceRef="GW_SplitPriprema" targetRef="T_VoditiKomunikaciju" />
+    <bpmn:sequenceFlow id="F18" sourceRef="GW_SplitPriprema" targetRef="T_TehnickaDokumentacija" />
+    <bpmn:sequenceFlow id="F19" sourceRef="GW_SplitPriprema" targetRef="T_StrategijaOglasavanja" />
+    <bpmn:sequenceFlow id="F20" sourceRef="T_VoditiKomunikaciju" targetRef="T_PratitiObveze" />
+    <bpmn:sequenceFlow id="F21" sourceRef="T_PratitiObveze" targetRef="GW_JoinPriprema" />
+    <bpmn:sequenceFlow id="F22" sourceRef="T_TehnickaDokumentacija" targetRef="T_PlanPozornice" />
+    <bpmn:sequenceFlow id="F23" sourceRef="T_PlanPozornice" targetRef="T_KoordiniratiOpremu" />
+    <bpmn:sequenceFlow id="F24" sourceRef="T_KoordiniratiOpremu" targetRef="GW_MergeProba" />
+    <bpmn:sequenceFlow id="F31" sourceRef="T_PrilagoditiKonfiguraciju" targetRef="GW_MergeProba" />
+    <bpmn:sequenceFlow id="F32" sourceRef="T_ZamjenskaOprema" targetRef="GW_MergeProba" />
+    <bpmn:sequenceFlow id="F25" sourceRef="GW_MergeProba" targetRef="T_TehnickaProba" />
+    <bpmn:sequenceFlow id="F26" sourceRef="T_TehnickaProba" targetRef="GW_Problemi" />
+    <bpmn:sequenceFlow id="F27" name="Ne" sourceRef="GW_Problemi" targetRef="GW_JoinPriprema">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=problemiZvukRasvjeta = false</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F28" name="Da" sourceRef="GW_Problemi" targetRef="GW_Prilagoditi">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=problemiZvukRasvjeta = true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F29" name="Da" sourceRef="GW_Prilagoditi" targetRef="T_PrilagoditiKonfiguraciju">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=prilagodbaMoguca = true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F30" name="Ne" sourceRef="GW_Prilagoditi" targetRef="T_ZamjenskaOprema">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=prilagodbaMoguca = false</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F33" sourceRef="T_StrategijaOglasavanja" targetRef="T_PokrenutiProdaju" />
+    <bpmn:sequenceFlow id="F34" sourceRef="T_PokrenutiProdaju" targetRef="T_PratitiProdaju" />
+    <bpmn:sequenceFlow id="F35" sourceRef="T_PratitiProdaju" targetRef="GW_MergeProdaja" />
+    <bpmn:sequenceFlow id="F36" sourceRef="B_Rasprodano" targetRef="T_ObavijestitiPubliku" />
+    <bpmn:sequenceFlow id="F37" sourceRef="T_ObavijestitiPubliku" targetRef="GW_MergeProdaja" />
+    <bpmn:sequenceFlow id="F41" sourceRef="GW_MergeProdaja" targetRef="GW_JoinPriprema" />
+    <bpmn:sequenceFlow id="F38" sourceRef="B_SlabaProdaja" targetRef="T_DodatnaKampanja" />
+    <bpmn:sequenceFlow id="F39" sourceRef="T_DodatnaKampanja" targetRef="T_SponzorskeSuradnje" />
+    <bpmn:sequenceFlow id="F40" sourceRef="T_SponzorskeSuradnje" targetRef="End_Kampanja" />
+    <bpmn:sequenceFlow id="F42" sourceRef="GW_JoinPriprema" targetRef="GW_MergeDanKoncerta" />
+    <bpmn:sequenceFlow id="F50" sourceRef="GW_MergeOdgoda" targetRef="GW_MergeDanKoncerta" />
+    <bpmn:sequenceFlow id="F43" sourceRef="GW_MergeDanKoncerta" targetRef="SP_DanKoncerta" />
+    <bpmn:sequenceFlow id="F51" sourceRef="SP_DanKoncerta" targetRef="E_KoncertZapoceo" />
+    <bpmn:sequenceFlow id="F44" sourceRef="B_Vrijeme" targetRef="T_OdlukaOdgoda" />
+    <bpmn:sequenceFlow id="F45" sourceRef="T_OdlukaOdgoda" targetRef="GW_Odgoda" />
+    <bpmn:sequenceFlow id="F46" name="Da" sourceRef="GW_Odgoda" targetRef="E_SljedeciDan">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=koncertOdgodjen = true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F47" name="Ne" sourceRef="GW_Odgoda" targetRef="T_PomaknutiRaspored">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=koncertOdgodjen = false</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="F48" sourceRef="E_SljedeciDan" targetRef="GW_MergeOdgoda" />
+    <bpmn:sequenceFlow id="F49" sourceRef="T_PomaknutiRaspored" targetRef="GW_MergeOdgoda" />
+    <bpmn:sequenceFlow id="F52" sourceRef="E_KoncertZapoceo" targetRef="GW_SplitKoncert" />
+    <bpmn:sequenceFlow id="F53" sourceRef="GW_SplitKoncert" targetRef="T_NadziratiSigurnost" />
+    <bpmn:sequenceFlow id="F54" sourceRef="GW_SplitKoncert" targetRef="T_NadziratiEfekte" />
+    <bpmn:sequenceFlow id="F55" sourceRef="GW_SplitKoncert" targetRef="T_ProdavatiMerch" />
+    <bpmn:sequenceFlow id="F56" sourceRef="T_NadziratiSigurnost" targetRef="GW_JoinKoncert" />
+    <bpmn:sequenceFlow id="F57" sourceRef="T_NadziratiEfekte" targetRef="GW_JoinKoncert" />
+    <bpmn:sequenceFlow id="F58" sourceRef="T_ProdavatiMerch" targetRef="GW_JoinKoncert" />
+    <bpmn:sequenceFlow id="F59" sourceRef="GW_JoinKoncert" targetRef="E_KoncertZavrsen" />
+    <bpmn:sequenceFlow id="F60" sourceRef="E_KoncertZavrsen" targetRef="GW_SplitZavrsetak" />
+    <bpmn:sequenceFlow id="F61" sourceRef="GW_SplitZavrsetak" targetRef="T_CiscenjeArene" />
+    <bpmn:sequenceFlow id="F62" sourceRef="GW_SplitZavrsetak" targetRef="T_Demontaza" />
+    <bpmn:sequenceFlow id="F63" sourceRef="GW_SplitZavrsetak" targetRef="T_PovratneInformacije" />
+    <bpmn:sequenceFlow id="F64" sourceRef="T_CiscenjeArene" targetRef="E_ArenaVracena" />
+    <bpmn:sequenceFlow id="F65" sourceRef="E_ArenaVracena" targetRef="GW_JoinZavrsetak" />
+    <bpmn:sequenceFlow id="F66" sourceRef="T_Demontaza" targetRef="GW_JoinZavrsetak" />
+    <bpmn:sequenceFlow id="F67" sourceRef="T_PovratneInformacije" targetRef="T_FinancijskoIzvjesce" />
+    <bpmn:sequenceFlow id="F68" sourceRef="T_FinancijskoIzvjesce" targetRef="GW_JoinZavrsetak" />
+    <bpmn:sequenceFlow id="F69" sourceRef="GW_JoinZavrsetak" targetRef="T_ZatvoritiUgovore" />
+    <bpmn:sequenceFlow id="F70" sourceRef="T_ZatvoritiUgovore" targetRef="T_PoslatiIzvjesce" />
+    <bpmn:sequenceFlow id="F71" sourceRef="T_PoslatiIzvjesce" targetRef="End_Zakljuceno" />
+    <bpmn:sendTask id="T_RezerviratiProstor" name="Rezervirati prostor Arene">
+      <bpmn:incoming>F11</bpmn:incoming>
+      <bpmn:outgoing>F14</bpmn:outgoing>
+    </bpmn:sendTask>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_Koncert">
+    <bpmndi:BPMNPlane id="BPMNPlane_Koncert" bpmnElement="Collaboration_Koncert">
+      <bpmndi:BPMNShape id="Participant_AdriaSound_di" bpmnElement="Participant_AdriaSound" isHorizontal="true">
+        <dc:Bounds x="160" y="140" width="5030" height="1100" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_Mkt_di" bpmnElement="L_Mkt" isHorizontal="true">
+        <dc:Bounds x="190" y="880" width="5000" height="360" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_Prod_di" bpmnElement="L_Prod" isHorizontal="true">
+        <dc:Bounds x="190" y="600" width="5000" height="280" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_Org_di" bpmnElement="L_Org" isHorizontal="true">
+        <dc:Bounds x="190" y="360" width="5000" height="240" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_Uprava_di" bpmnElement="L_Uprava" isHorizontal="true">
+        <dc:Bounds x="190" y="140" width="5000" height="220" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Start_Odluka_di" bpmnElement="Start_Odluka">
+        <dc:Bounds x="282" y="202" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="257" y="245" width="86" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_MergeIzvodjac_di" bpmnElement="GW_MergeIzvodjac" isMarkerVisible="true">
+        <dc:Bounds x="355" y="195" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_OdabratiIzvodjaca_di" bpmnElement="T_OdabratiIzvodjaca">
+        <dc:Bounds x="440" y="180" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_KontaktiratiMenadzment_di" bpmnElement="T_KontaktiratiMenadzment">
+        <dc:Bounds x="580" y="180" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_Pregovarati_di" bpmnElement="T_Pregovarati">
+        <dc:Bounds x="720" y="180" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_OdgovorPonuda_di" bpmnElement="E_OdgovorPonuda">
+        <dc:Bounds x="862" y="202" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="837" y="245" width="86" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_PonudaPrihvacena_di" bpmnElement="GW_PonudaPrihvacena" isMarkerVisible="true">
+        <dc:Bounds x="935" y="195" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="995" y="185" width="60" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_SplitUgovor_di" bpmnElement="GW_SplitUgovor">
+        <dc:Bounds x="1015" y="285" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_PripremitiUgovor_di" bpmnElement="T_PripremitiUgovor">
+        <dc:Bounds x="1100" y="180" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_IzraditiProracun_di" bpmnElement="T_IzraditiProracun">
+        <dc:Bounds x="1100" y="270" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_JoinUgovor_di" bpmnElement="GW_JoinUgovor">
+        <dc:Bounds x="1235" y="285" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_PotpisatiUgovor_di" bpmnElement="T_PotpisatiUgovor">
+        <dc:Bounds x="1320" y="270" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_SplitPriprema_di" bpmnElement="GW_SplitPriprema">
+        <dc:Bounds x="1465" y="655" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_VoditiKomunikaciju_di" bpmnElement="T_VoditiKomunikaciju">
+        <dc:Bounds x="1550" y="400" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_PratitiObveze_di" bpmnElement="T_PratitiObveze">
+        <dc:Bounds x="1700" y="400" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_TehnickaDokumentacija_di" bpmnElement="T_TehnickaDokumentacija">
+        <dc:Bounds x="1550" y="640" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_PlanPozornice_di" bpmnElement="T_PlanPozornice">
+        <dc:Bounds x="1690" y="640" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_KoordiniratiOpremu_di" bpmnElement="T_KoordiniratiOpremu">
+        <dc:Bounds x="1830" y="640" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_MergeProba_di" bpmnElement="GW_MergeProba" isMarkerVisible="true">
+        <dc:Bounds x="1955" y="655" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_TehnickaProba_di" bpmnElement="T_TehnickaProba">
+        <dc:Bounds x="2030" y="640" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_Problemi_di" bpmnElement="GW_Problemi" isMarkerVisible="true">
+        <dc:Bounds x="2165" y="655" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2210" y="625" width="100" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_Prilagoditi_di" bpmnElement="GW_Prilagoditi" isMarkerVisible="true">
+        <dc:Bounds x="2165" y="775" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2155" y="830" width="90" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_PrilagoditiKonfiguraciju_di" bpmnElement="T_PrilagoditiKonfiguraciju">
+        <dc:Bounds x="2030" y="760" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_ZamjenskaOprema_di" bpmnElement="T_ZamjenskaOprema">
+        <dc:Bounds x="2260" y="760" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_StrategijaOglasavanja_di" bpmnElement="T_StrategijaOglasavanja">
+        <dc:Bounds x="1550" y="920" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_PokrenutiProdaju_di" bpmnElement="T_PokrenutiProdaju">
+        <dc:Bounds x="1690" y="920" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_PratitiProdaju_di" bpmnElement="T_PratitiProdaju">
+        <dc:Bounds x="1840" y="920" width="120" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_ObavijestitiPubliku_di" bpmnElement="T_ObavijestitiPubliku">
+        <dc:Bounds x="2010" y="1020" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_MergeProdaja_di" bpmnElement="GW_MergeProdaja" isMarkerVisible="true">
+        <dc:Bounds x="2165" y="935" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_DodatnaKampanja_di" bpmnElement="T_DodatnaKampanja">
+        <dc:Bounds x="2030" y="1140" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_SponzorskeSuradnje_di" bpmnElement="T_SponzorskeSuradnje">
+        <dc:Bounds x="2170" y="1140" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_Kampanja_di" bpmnElement="End_Kampanja">
+        <dc:Bounds x="2312" y="1162" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2308" y="1202" width="49" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_JoinPriprema_di" bpmnElement="GW_JoinPriprema">
+        <dc:Bounds x="2445" y="655" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_MergeDanKoncerta_di" bpmnElement="GW_MergeDanKoncerta" isMarkerVisible="true">
+        <dc:Bounds x="2525" y="655" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_OdlukaOdgoda_di" bpmnElement="T_OdlukaOdgoda">
+        <dc:Bounds x="3370" y="400" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_Odgoda_di" bpmnElement="GW_Odgoda" isMarkerVisible="true">
+        <dc:Bounds x="3515" y="415" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3491" y="385" width="99" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_SljedeciDan_di" bpmnElement="E_SljedeciDan">
+        <dc:Bounds x="3612" y="422" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3596" y="465" width="68" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_PomaknutiRaspored_di" bpmnElement="T_PomaknutiRaspored">
+        <dc:Bounds x="3590" y="500" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_MergeOdgoda_di" bpmnElement="GW_MergeOdgoda" isMarkerVisible="true">
+        <dc:Bounds x="3705" y="415" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_KoncertZapoceo_di" bpmnElement="E_KoncertZapoceo">
+        <dc:Bounds x="3832" y="662" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3809" y="705" width="83" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_SplitKoncert_di" bpmnElement="GW_SplitKoncert">
+        <dc:Bounds x="3905" y="655" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_NadziratiSigurnost_di" bpmnElement="T_NadziratiSigurnost">
+        <dc:Bounds x="3990" y="400" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_NadziratiEfekte_di" bpmnElement="T_NadziratiEfekte">
+        <dc:Bounds x="3990" y="640" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_ProdavatiMerch_di" bpmnElement="T_ProdavatiMerch">
+        <dc:Bounds x="3990" y="920" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_JoinKoncert_di" bpmnElement="GW_JoinKoncert">
+        <dc:Bounds x="4125" y="655" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_KoncertZavrsen_di" bpmnElement="E_KoncertZavrsen">
+        <dc:Bounds x="4212" y="662" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="4190" y="705" width="80" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_SplitZavrsetak_di" bpmnElement="GW_SplitZavrsetak">
+        <dc:Bounds x="4285" y="655" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_CiscenjeArene_di" bpmnElement="T_CiscenjeArene">
+        <dc:Bounds x="4370" y="400" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_ArenaVracena_di" bpmnElement="E_ArenaVracena">
+        <dc:Bounds x="4512" y="422" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="4490" y="465" width="81" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_Demontaza_di" bpmnElement="T_Demontaza">
+        <dc:Bounds x="4370" y="640" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_PovratneInformacije_di" bpmnElement="T_PovratneInformacije">
+        <dc:Bounds x="4370" y="920" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_FinancijskoIzvjesce_di" bpmnElement="T_FinancijskoIzvjesce">
+        <dc:Bounds x="4520" y="920" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_JoinZavrsetak_di" bpmnElement="GW_JoinZavrsetak">
+        <dc:Bounds x="4685" y="655" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_ZatvoritiUgovore_di" bpmnElement="T_ZatvoritiUgovore">
+        <dc:Bounds x="4790" y="270" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_PoslatiIzvjesce_di" bpmnElement="T_PoslatiIzvjesce">
+        <dc:Bounds x="4940" y="270" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_Zakljuceno_di" bpmnElement="End_Zakljuceno">
+        <dc:Bounds x="5092" y="292" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="5079" y="335" width="62" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_1np1s7o_di" bpmnElement="T_RezerviratiProstor">
+        <dc:Bounds x="1100" y="400" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="SP_DanKoncerta_di" bpmnElement="SP_DanKoncerta" isExpanded="true">
+        <dc:Bounds x="2610" y="390" width="700" height="740" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="SP_Start_di" bpmnElement="SP_Start">
+        <dc:Bounds x="2632" y="662" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2617" y="705" width="66" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="SP_Split_di" bpmnElement="SP_Split">
+        <dc:Bounds x="2695" y="655" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_NadziratiDolazak_di" bpmnElement="T_NadziratiDolazak">
+        <dc:Bounds x="2780" y="400" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_KoordiniratiSigurnost_di" bpmnElement="T_KoordiniratiSigurnost">
+        <dc:Bounds x="2920" y="400" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_ProvjeritiZvuk_di" bpmnElement="T_ProvjeritiZvuk">
+        <dc:Bounds x="2850" y="640" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_KoordiniratiMedije_di" bpmnElement="T_KoordiniratiMedije">
+        <dc:Bounds x="2850" y="920" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="SP_Join_di" bpmnElement="SP_Join">
+        <dc:Bounds x="3085" y="655" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="SP_End_di" bpmnElement="SP_End">
+        <dc:Bounds x="3202" y="662" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3175" y="705" width="90" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="S01_di" bpmnElement="S01">
+        <di:waypoint x="2668" y="680" />
+        <di:waypoint x="2695" y="680" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="S02_di" bpmnElement="S02">
+        <di:waypoint x="2720" y="655" />
+        <di:waypoint x="2720" y="440" />
+        <di:waypoint x="2780" y="440" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="S03_di" bpmnElement="S03">
+        <di:waypoint x="2745" y="680" />
+        <di:waypoint x="2850" y="680" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="S04_di" bpmnElement="S04">
+        <di:waypoint x="2720" y="705" />
+        <di:waypoint x="2720" y="960" />
+        <di:waypoint x="2850" y="960" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="S05_di" bpmnElement="S05">
+        <di:waypoint x="2880" y="440" />
+        <di:waypoint x="2920" y="440" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="S06_di" bpmnElement="S06">
+        <di:waypoint x="3020" y="440" />
+        <di:waypoint x="3110" y="440" />
+        <di:waypoint x="3110" y="655" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="S07_di" bpmnElement="S07">
+        <di:waypoint x="2950" y="680" />
+        <di:waypoint x="3085" y="680" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="S08_di" bpmnElement="S08">
+        <di:waypoint x="2950" y="960" />
+        <di:waypoint x="3110" y="960" />
+        <di:waypoint x="3110" y="705" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="S09_di" bpmnElement="S09">
+        <di:waypoint x="3135" y="680" />
+        <di:waypoint x="3202" y="680" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="B_Vrijeme_di" bpmnElement="B_Vrijeme">
+        <dc:Bounds x="3292" y="422" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3328" y="485" width="64" height="53" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="B_Rasprodano_di" bpmnElement="B_Rasprodano">
+        <dc:Bounds x="1922" y="982" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1893" y="1080" width="93" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="B_SlabaProdaja_di" bpmnElement="B_SlabaProdaja">
+        <dc:Bounds x="1842" y="982" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1760" y="1020" width="85" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="F01_di" bpmnElement="F01">
+        <di:waypoint x="318" y="220" />
+        <di:waypoint x="355" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F07_di" bpmnElement="F07">
+        <di:waypoint x="960" y="195" />
+        <di:waypoint x="960" y="160" />
+        <di:waypoint x="380" y="160" />
+        <di:waypoint x="380" y="195" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="939" y="168" width="15" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F02_di" bpmnElement="F02">
+        <di:waypoint x="405" y="220" />
+        <di:waypoint x="440" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F03_di" bpmnElement="F03">
+        <di:waypoint x="540" y="220" />
+        <di:waypoint x="580" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F04_di" bpmnElement="F04">
+        <di:waypoint x="680" y="220" />
+        <di:waypoint x="720" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F05_di" bpmnElement="F05">
+        <di:waypoint x="820" y="220" />
+        <di:waypoint x="862" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F06_di" bpmnElement="F06">
+        <di:waypoint x="898" y="220" />
+        <di:waypoint x="935" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F08_di" bpmnElement="F08">
+        <di:waypoint x="960" y="245" />
+        <di:waypoint x="960" y="310" />
+        <di:waypoint x="1015" y="310" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="967" y="270" width="15" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F09_di" bpmnElement="F09">
+        <di:waypoint x="1040" y="285" />
+        <di:waypoint x="1040" y="220" />
+        <di:waypoint x="1100" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F10_di" bpmnElement="F10">
+        <di:waypoint x="1065" y="310" />
+        <di:waypoint x="1100" y="310" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F11_di" bpmnElement="F11">
+        <di:waypoint x="1040" y="335" />
+        <di:waypoint x="1040" y="440" />
+        <di:waypoint x="1100" y="440" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F12_di" bpmnElement="F12">
+        <di:waypoint x="1200" y="220" />
+        <di:waypoint x="1260" y="220" />
+        <di:waypoint x="1260" y="285" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F13_di" bpmnElement="F13">
+        <di:waypoint x="1200" y="310" />
+        <di:waypoint x="1235" y="310" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F14_di" bpmnElement="F14">
+        <di:waypoint x="1200" y="440" />
+        <di:waypoint x="1260" y="440" />
+        <di:waypoint x="1260" y="335" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F15_di" bpmnElement="F15">
+        <di:waypoint x="1285" y="310" />
+        <di:waypoint x="1320" y="310" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F16_di" bpmnElement="F16">
+        <di:waypoint x="1370" y="350" />
+        <di:waypoint x="1370" y="680" />
+        <di:waypoint x="1465" y="680" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F17_di" bpmnElement="F17">
+        <di:waypoint x="1490" y="655" />
+        <di:waypoint x="1490" y="440" />
+        <di:waypoint x="1550" y="440" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F18_di" bpmnElement="F18">
+        <di:waypoint x="1515" y="680" />
+        <di:waypoint x="1550" y="680" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F19_di" bpmnElement="F19">
+        <di:waypoint x="1490" y="705" />
+        <di:waypoint x="1490" y="960" />
+        <di:waypoint x="1550" y="960" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F20_di" bpmnElement="F20">
+        <di:waypoint x="1650" y="440" />
+        <di:waypoint x="1700" y="440" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F21_di" bpmnElement="F21">
+        <di:waypoint x="1800" y="440" />
+        <di:waypoint x="2470" y="440" />
+        <di:waypoint x="2470" y="655" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F22_di" bpmnElement="F22">
+        <di:waypoint x="1650" y="680" />
+        <di:waypoint x="1690" y="680" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F23_di" bpmnElement="F23">
+        <di:waypoint x="1790" y="680" />
+        <di:waypoint x="1830" y="680" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F24_di" bpmnElement="F24">
+        <di:waypoint x="1930" y="680" />
+        <di:waypoint x="1955" y="680" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F31_di" bpmnElement="F31">
+        <di:waypoint x="2030" y="800" />
+        <di:waypoint x="1980" y="800" />
+        <di:waypoint x="1980" y="705" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F32_di" bpmnElement="F32">
+        <di:waypoint x="2360" y="800" />
+        <di:waypoint x="2390" y="800" />
+        <di:waypoint x="2390" y="630" />
+        <di:waypoint x="1980" y="630" />
+        <di:waypoint x="1980" y="655" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F25_di" bpmnElement="F25">
+        <di:waypoint x="2005" y="680" />
+        <di:waypoint x="2030" y="680" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F26_di" bpmnElement="F26">
+        <di:waypoint x="2130" y="680" />
+        <di:waypoint x="2165" y="680" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F27_di" bpmnElement="F27">
+        <di:waypoint x="2215" y="680" />
+        <di:waypoint x="2445" y="680" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2231" y="662" width="15" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F28_di" bpmnElement="F28">
+        <di:waypoint x="2190" y="705" />
+        <di:waypoint x="2190" y="775" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2197" y="730" width="15" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F29_di" bpmnElement="F29">
+        <di:waypoint x="2165" y="800" />
+        <di:waypoint x="2130" y="800" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2137" y="782" width="15" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F30_di" bpmnElement="F30">
+        <di:waypoint x="2215" y="800" />
+        <di:waypoint x="2260" y="800" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2223" y="782" width="15" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F33_di" bpmnElement="F33">
+        <di:waypoint x="1650" y="960" />
+        <di:waypoint x="1690" y="960" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F34_di" bpmnElement="F34">
+        <di:waypoint x="1790" y="960" />
+        <di:waypoint x="1840" y="960" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F35_di" bpmnElement="F35">
+        <di:waypoint x="1960" y="960" />
+        <di:waypoint x="2165" y="960" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F36_di" bpmnElement="F36">
+        <di:waypoint x="1940" y="1018" />
+        <di:waypoint x="1940" y="1060" />
+        <di:waypoint x="2010" y="1060" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F37_di" bpmnElement="F37">
+        <di:waypoint x="2110" y="1060" />
+        <di:waypoint x="2190" y="1060" />
+        <di:waypoint x="2190" y="985" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F41_di" bpmnElement="F41">
+        <di:waypoint x="2215" y="960" />
+        <di:waypoint x="2470" y="960" />
+        <di:waypoint x="2470" y="705" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F38_di" bpmnElement="F38">
+        <di:waypoint x="1860" y="1018" />
+        <di:waypoint x="1860" y="1180" />
+        <di:waypoint x="2030" y="1180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F39_di" bpmnElement="F39">
+        <di:waypoint x="2130" y="1180" />
+        <di:waypoint x="2170" y="1180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F40_di" bpmnElement="F40">
+        <di:waypoint x="2270" y="1180" />
+        <di:waypoint x="2312" y="1180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F42_di" bpmnElement="F42">
+        <di:waypoint x="2495" y="680" />
+        <di:waypoint x="2525" y="680" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F50_di" bpmnElement="F50">
+        <di:waypoint x="3730" y="415" />
+        <di:waypoint x="3730" y="370" />
+        <di:waypoint x="2550" y="370" />
+        <di:waypoint x="2550" y="655" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F43_di" bpmnElement="F43">
+        <di:waypoint x="2575" y="680" />
+        <di:waypoint x="2610" y="680" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F51_di" bpmnElement="F51">
+        <di:waypoint x="3310" y="680" />
+        <di:waypoint x="3832" y="680" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F44_di" bpmnElement="F44">
+        <di:waypoint x="3328" y="440" />
+        <di:waypoint x="3370" y="440" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F45_di" bpmnElement="F45">
+        <di:waypoint x="3470" y="440" />
+        <di:waypoint x="3515" y="440" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F46_di" bpmnElement="F46">
+        <di:waypoint x="3565" y="440" />
+        <di:waypoint x="3612" y="440" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3576" y="422" width="15" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F47_di" bpmnElement="F47">
+        <di:waypoint x="3540" y="465" />
+        <di:waypoint x="3540" y="540" />
+        <di:waypoint x="3590" y="540" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3547" y="495" width="15" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F48_di" bpmnElement="F48">
+        <di:waypoint x="3648" y="440" />
+        <di:waypoint x="3705" y="440" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F49_di" bpmnElement="F49">
+        <di:waypoint x="3690" y="540" />
+        <di:waypoint x="3730" y="540" />
+        <di:waypoint x="3730" y="465" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F52_di" bpmnElement="F52">
+        <di:waypoint x="3868" y="680" />
+        <di:waypoint x="3905" y="680" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F53_di" bpmnElement="F53">
+        <di:waypoint x="3930" y="655" />
+        <di:waypoint x="3930" y="440" />
+        <di:waypoint x="3990" y="440" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F54_di" bpmnElement="F54">
+        <di:waypoint x="3955" y="680" />
+        <di:waypoint x="3990" y="680" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F55_di" bpmnElement="F55">
+        <di:waypoint x="3930" y="705" />
+        <di:waypoint x="3930" y="960" />
+        <di:waypoint x="3990" y="960" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F56_di" bpmnElement="F56">
+        <di:waypoint x="4090" y="440" />
+        <di:waypoint x="4150" y="440" />
+        <di:waypoint x="4150" y="655" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F57_di" bpmnElement="F57">
+        <di:waypoint x="4090" y="680" />
+        <di:waypoint x="4125" y="680" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F58_di" bpmnElement="F58">
+        <di:waypoint x="4090" y="960" />
+        <di:waypoint x="4150" y="960" />
+        <di:waypoint x="4150" y="705" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F59_di" bpmnElement="F59">
+        <di:waypoint x="4175" y="680" />
+        <di:waypoint x="4212" y="680" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F60_di" bpmnElement="F60">
+        <di:waypoint x="4248" y="680" />
+        <di:waypoint x="4285" y="680" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F61_di" bpmnElement="F61">
+        <di:waypoint x="4310" y="655" />
+        <di:waypoint x="4310" y="440" />
+        <di:waypoint x="4370" y="440" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F62_di" bpmnElement="F62">
+        <di:waypoint x="4335" y="680" />
+        <di:waypoint x="4370" y="680" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F63_di" bpmnElement="F63">
+        <di:waypoint x="4310" y="705" />
+        <di:waypoint x="4310" y="960" />
+        <di:waypoint x="4370" y="960" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F64_di" bpmnElement="F64">
+        <di:waypoint x="4470" y="440" />
+        <di:waypoint x="4512" y="440" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F65_di" bpmnElement="F65">
+        <di:waypoint x="4548" y="440" />
+        <di:waypoint x="4710" y="440" />
+        <di:waypoint x="4710" y="655" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F66_di" bpmnElement="F66">
+        <di:waypoint x="4470" y="680" />
+        <di:waypoint x="4685" y="680" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F67_di" bpmnElement="F67">
+        <di:waypoint x="4470" y="960" />
+        <di:waypoint x="4520" y="960" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F68_di" bpmnElement="F68">
+        <di:waypoint x="4620" y="960" />
+        <di:waypoint x="4710" y="960" />
+        <di:waypoint x="4710" y="705" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F69_di" bpmnElement="F69">
+        <di:waypoint x="4735" y="680" />
+        <di:waypoint x="4760" y="680" />
+        <di:waypoint x="4760" y="310" />
+        <di:waypoint x="4790" y="310" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F70_di" bpmnElement="F70">
+        <di:waypoint x="4890" y="310" />
+        <di:waypoint x="4940" y="310" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F71_di" bpmnElement="F71">
+        <di:waypoint x="5040" y="310" />
+        <di:waypoint x="5092" y="310" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="P_Menadzment_di" bpmnElement="P_Menadzment" isHorizontal="true">
+        <dc:Bounds x="160" y="40" width="1510" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P_Sigurnost_di" bpmnElement="P_Sigurnost" isHorizontal="true">
+        <dc:Bounds x="2670" y="40" width="500" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P_Meteo_di" bpmnElement="P_Meteo" isHorizontal="true">
+        <dc:Bounds x="3220" y="40" width="400" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P_GradSponzori_di" bpmnElement="P_GradSponzori" isHorizontal="true">
+        <dc:Bounds x="4770" y="40" width="420" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="P_Ulaznice_di" bpmnElement="P_Ulaznice" isHorizontal="true">
+        <dc:Bounds x="1570" y="1280" width="900" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_06az8ey" bpmnElement="Participant_049iqye" isHorizontal="true">
+        <dc:Bounds x="980" y="1280" width="420" height="60" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="M01_di" bpmnElement="M01">
+        <di:waypoint x="630" y="180" />
+        <di:waypoint x="630" y="100" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="573" y="135" width="71" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="M02_di" bpmnElement="M02">
+        <di:waypoint x="770" y="180" />
+        <di:waypoint x="770" y="100" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="713" y="135" width="70" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="M03_di" bpmnElement="M03">
+        <di:waypoint x="880" y="100" />
+        <di:waypoint x="880" y="202" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="818" y="135" width="98" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="M04_di" bpmnElement="M04">
+        <di:waypoint x="1370" y="270" />
+        <di:waypoint x="1370" y="100" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1318" y="135" width="36" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="M05_di" bpmnElement="M05">
+        <di:waypoint x="1600" y="400" />
+        <di:waypoint x="1600" y="100" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1545" y="135" width="103" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="M06_di" bpmnElement="M06">
+        <di:waypoint x="1740" y="1000" />
+        <di:waypoint x="1740" y="1280" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1678" y="1245" width="93" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="M09_di" bpmnElement="M09">
+        <di:waypoint x="2970" y="400" />
+        <di:waypoint x="2970" y="100" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2983" y="135" width="76" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="M11_di" bpmnElement="M11">
+        <di:waypoint x="4990" y="270" />
+        <di:waypoint x="4990" y="100" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="5003" y="135" width="82" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="M10_di" bpmnElement="M10">
+        <di:waypoint x="3310" y="100" />
+        <di:waypoint x="3310" y="422" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3320" y="135" width="112" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="M08_di" bpmnElement="M08">
+        <di:waypoint x="1955" y="1280" />
+        <di:waypoint x="1955" y="1010" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1968" y="1245" width="101" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="M07_di" bpmnElement="M07">
+        <di:waypoint x="1845" y="1280" />
+        <di:waypoint x="1845" y="1010" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1780" y="1110" width="68" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_03e3zb5_di" bpmnElement="Flow_03e3zb5">
+        <di:waypoint x="1150" y="480" />
+        <di:waypoint x="1150" y="1280" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

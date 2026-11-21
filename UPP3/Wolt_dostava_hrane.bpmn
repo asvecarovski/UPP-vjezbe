@@ -1,0 +1,564 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_Wolt" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.52.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.6.0">
+  <bpmn:collaboration id="Collaboration_Wolt">
+    <bpmn:participant id="Participant_Korisnik" name="KORISNIK" />
+    <bpmn:participant id="Participant_Restoran" name="RESTORAN – OBRADA WOLT NARUDŽBE" processRef="Process_Restoran" />
+    <bpmn:participant id="Participant_Dostavljac" name="DOSTAVLJAČ – DOSTAVA HRANE" processRef="Process_Dostavljac" />
+    <bpmn:messageFlow id="MF_Narudzba" sourceRef="Participant_Korisnik" targetRef="StartEvent_Narudzba" />
+    <bpmn:messageFlow id="MF_ZahtjevDostave" sourceRef="Task_ObavijestitiDostavljaca" targetRef="StartEvent_ObavijestDostava" />
+    <bpmn:messageFlow id="MF_Prihvacanje" sourceRef="Event_RestoranObavijestenPrihvacanje" targetRef="Event_OdgovorDostavljaca" />
+    <bpmn:messageFlow id="MF_Odbijanje" sourceRef="EndEvent_DostavaOdbijena" targetRef="Event_OdgovorDostavljaca" />
+    <bpmn:messageFlow id="MF_HranaNaPutu" sourceRef="Task_ObavijestitiKorisnika" targetRef="Participant_Korisnik" />
+    <bpmn:messageFlow id="MF_HranaSpremna" sourceRef="Task_ObavijestitiDostavljacaSpremna" targetRef="Event_ObavijestHranaSpremna" />
+    <bpmn:messageFlow id="MF_PredajaHrane" sourceRef="Task_PredatiHranu" targetRef="Task_PreuzetiHranu" />
+    <bpmn:messageFlow id="MF_DostavaKorisniku" sourceRef="Task_DostavitiHranu" targetRef="Participant_Korisnik" />
+    <bpmn:textAnnotation id="Annotation_20min">
+      <bpmn:text>Pozitivan odgovor = dostavljač prihvaća dostavu unutar otprilike 20 minuta</bpmn:text>
+    </bpmn:textAnnotation>
+    <bpmn:association id="Association_20min" associationDirection="None" sourceRef="Event_OdgovorDostavljaca" targetRef="Annotation_20min" />
+  </bpmn:collaboration>
+  <bpmn:message id="Message_WoltNarudzba" name="wolt_narudzba" />
+  <bpmn:message id="Message_ZahtjevDostave" name="zahtjev_dostave" />
+  <bpmn:message id="Message_OdgovorDostavljaca" name="odgovor_dostavljaca">
+    <bpmn:extensionElements>
+      <zeebe:subscription correlationKey="=narudzbaId" />
+    </bpmn:extensionElements>
+  </bpmn:message>
+  <bpmn:message id="Message_HranaSpremna" name="hrana_spremna">
+    <bpmn:extensionElements>
+      <zeebe:subscription correlationKey="=narudzbaId" />
+    </bpmn:extensionElements>
+  </bpmn:message>
+  <bpmn:process id="Process_Restoran" name="Obrada Wolt narudžbe" isExecutable="true">
+    <bpmn:laneSet id="LaneSet_Restoran">
+      <bpmn:lane id="Lane_Kuhinja" name="Kuhinja">
+        <bpmn:flowNodeRef>Task_PripremitiHranu</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Event_HranaZapakirana</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ZapakiratiHranu</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Djelatnik" name="Djelatnik restorana">
+        <bpmn:flowNodeRef>Event_OdgovorDostavljaca</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_DostavljacPrihvatio</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_Join1</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_Split2</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ObavijestitiKorisnika</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_IzraditiRacun</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ObavijestitiDostavljacaSpremna</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_Join2</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_PredatiHranu</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>EndEvent_HranaPredana</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>StartEvent_Narudzba</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ObraditiNarudzbu</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_Split1</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ObavijestitiDostavljaca</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ZatrazitiNovogDostavljaca</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:intermediateCatchEvent id="Event_OdgovorDostavljaca" name="Pristigao odgovor dostavljača">
+      <bpmn:incoming>Flow_R06</bpmn:incoming>
+      <bpmn:outgoing>Flow_R07</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MED_OdgovorDostavljaca" messageRef="Message_OdgovorDostavljaca" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:exclusiveGateway id="Gateway_DostavljacPrihvatio" name="Dostavljač prihvatio dostavu?">
+      <bpmn:incoming>Flow_R07</bpmn:incoming>
+      <bpmn:outgoing>Flow_R08</bpmn:outgoing>
+      <bpmn:outgoing>Flow_R09</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:parallelGateway id="Gateway_Join1">
+      <bpmn:incoming>Flow_R08</bpmn:incoming>
+      <bpmn:incoming>Flow_R13</bpmn:incoming>
+      <bpmn:outgoing>Flow_R14</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:parallelGateway id="Gateway_Split2">
+      <bpmn:incoming>Flow_R14</bpmn:incoming>
+      <bpmn:outgoing>Flow_R15</bpmn:outgoing>
+      <bpmn:outgoing>Flow_R16</bpmn:outgoing>
+      <bpmn:outgoing>Flow_R17</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:sendTask id="Task_ObavijestitiKorisnika" name="Obavijestiti korisnika da je hrana na putu">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="obavijestiti-korisnika" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_R15</bpmn:incoming>
+      <bpmn:outgoing>Flow_R18</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:userTask id="Task_IzraditiRacun" name="Izraditi račun">
+      <bpmn:incoming>Flow_R16</bpmn:incoming>
+      <bpmn:outgoing>Flow_R19</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sendTask id="Task_ObavijestitiDostavljacaSpremna" name="Obavijestiti dostavljača da je hrana spremna">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="obavijestiti-dostavljaca-spremno" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_R17</bpmn:incoming>
+      <bpmn:outgoing>Flow_R20</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:parallelGateway id="Gateway_Join2">
+      <bpmn:incoming>Flow_R18</bpmn:incoming>
+      <bpmn:incoming>Flow_R19</bpmn:incoming>
+      <bpmn:incoming>Flow_R20</bpmn:incoming>
+      <bpmn:outgoing>Flow_R21</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:manualTask id="Task_PredatiHranu" name="Predati hranu dostavljaču">
+      <bpmn:incoming>Flow_R21</bpmn:incoming>
+      <bpmn:outgoing>Flow_R22</bpmn:outgoing>
+    </bpmn:manualTask>
+    <bpmn:endEvent id="EndEvent_HranaPredana" name="Hrana predana dostavljaču">
+      <bpmn:incoming>Flow_R22</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:startEvent id="StartEvent_Narudzba" name="Pristigla narudžba s Wolt aplikacije">
+      <bpmn:outgoing>Flow_R01</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MED_Narudzba" messageRef="Message_WoltNarudzba" />
+    </bpmn:startEvent>
+    <bpmn:userTask id="Task_ObraditiNarudzbu" name="Obraditi narudžbu">
+      <bpmn:incoming>Flow_R01</bpmn:incoming>
+      <bpmn:outgoing>Flow_R02</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:parallelGateway id="Gateway_Split1">
+      <bpmn:incoming>Flow_R02</bpmn:incoming>
+      <bpmn:outgoing>Flow_R04</bpmn:outgoing>
+      <bpmn:outgoing>Flow_14bhh0t</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:manualTask id="Task_PripremitiHranu" name="Pripremiti hranu">
+      <bpmn:incoming>Flow_R04</bpmn:incoming>
+      <bpmn:outgoing>Flow_R11</bpmn:outgoing>
+    </bpmn:manualTask>
+    <bpmn:sendTask id="Task_ObavijestitiDostavljaca" name="Obavijestiti dostavljača o dostavi">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="obavijestiti-dostavljaca" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_14bhh0t</bpmn:incoming>
+      <bpmn:incoming>Flow_1j1ns1g</bpmn:incoming>
+      <bpmn:outgoing>Flow_R06</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:intermediateThrowEvent id="Event_HranaZapakirana" name="Hrana zapakirana">
+      <bpmn:incoming>Flow_R12</bpmn:incoming>
+      <bpmn:outgoing>Flow_R13</bpmn:outgoing>
+    </bpmn:intermediateThrowEvent>
+    <bpmn:manualTask id="Task_ZapakiratiHranu" name="Zapakirati hranu">
+      <bpmn:incoming>Flow_R11</bpmn:incoming>
+      <bpmn:outgoing>Flow_R12</bpmn:outgoing>
+    </bpmn:manualTask>
+    <bpmn:sequenceFlow id="Flow_R06" sourceRef="Task_ObavijestitiDostavljaca" targetRef="Event_OdgovorDostavljaca" />
+    <bpmn:sequenceFlow id="Flow_R07" sourceRef="Event_OdgovorDostavljaca" targetRef="Gateway_DostavljacPrihvatio" />
+    <bpmn:sequenceFlow id="Flow_R08" name="Da" sourceRef="Gateway_DostavljacPrihvatio" targetRef="Gateway_Join1">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=dostavljacPrihvatio = true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_R09" name="Ne" sourceRef="Gateway_DostavljacPrihvatio" targetRef="Task_ZatrazitiNovogDostavljaca">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=dostavljacPrihvatio = false</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_R13" sourceRef="Event_HranaZapakirana" targetRef="Gateway_Join1" />
+    <bpmn:sequenceFlow id="Flow_R14" sourceRef="Gateway_Join1" targetRef="Gateway_Split2" />
+    <bpmn:sequenceFlow id="Flow_R15" sourceRef="Gateway_Split2" targetRef="Task_ObavijestitiKorisnika" />
+    <bpmn:sequenceFlow id="Flow_R16" sourceRef="Gateway_Split2" targetRef="Task_IzraditiRacun" />
+    <bpmn:sequenceFlow id="Flow_R17" sourceRef="Gateway_Split2" targetRef="Task_ObavijestitiDostavljacaSpremna" />
+    <bpmn:sequenceFlow id="Flow_R18" sourceRef="Task_ObavijestitiKorisnika" targetRef="Gateway_Join2" />
+    <bpmn:sequenceFlow id="Flow_R19" sourceRef="Task_IzraditiRacun" targetRef="Gateway_Join2" />
+    <bpmn:sequenceFlow id="Flow_R20" sourceRef="Task_ObavijestitiDostavljacaSpremna" targetRef="Gateway_Join2" />
+    <bpmn:sequenceFlow id="Flow_R21" sourceRef="Gateway_Join2" targetRef="Task_PredatiHranu" />
+    <bpmn:sequenceFlow id="Flow_R22" sourceRef="Task_PredatiHranu" targetRef="EndEvent_HranaPredana" />
+    <bpmn:sequenceFlow id="Flow_R01" sourceRef="StartEvent_Narudzba" targetRef="Task_ObraditiNarudzbu" />
+    <bpmn:sequenceFlow id="Flow_R02" sourceRef="Task_ObraditiNarudzbu" targetRef="Gateway_Split1" />
+    <bpmn:sequenceFlow id="Flow_R04" sourceRef="Gateway_Split1" targetRef="Task_PripremitiHranu" />
+    <bpmn:sequenceFlow id="Flow_R11" sourceRef="Task_PripremitiHranu" targetRef="Task_ZapakiratiHranu" />
+    <bpmn:sequenceFlow id="Flow_R12" sourceRef="Task_ZapakiratiHranu" targetRef="Event_HranaZapakirana" />
+    <bpmn:sequenceFlow id="Flow_14bhh0t" sourceRef="Gateway_Split1" targetRef="Task_ObavijestitiDostavljaca" />
+    <bpmn:sequenceFlow id="Flow_1j1ns1g" sourceRef="Task_ZatrazitiNovogDostavljaca" targetRef="Task_ObavijestitiDostavljaca" />
+    <bpmn:serviceTask id="Task_ZatrazitiNovogDostavljaca" name="Zatražiti novog dostavljača u sustavu">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="zatraziti-novog-dostavljaca" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_R09</bpmn:incoming>
+      <bpmn:outgoing>Flow_1j1ns1g</bpmn:outgoing>
+    </bpmn:serviceTask>
+  </bpmn:process>
+  <bpmn:process id="Process_Dostavljac" name="Dostava hrane" isExecutable="true">
+    <bpmn:intermediateCatchEvent id="Event_ObavijestHranaSpremna" name="Pristigla obavijest da je hrana spremna">
+      <bpmn:incoming>Flow_D05</bpmn:incoming>
+      <bpmn:outgoing>Flow_D06</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MED_HranaSpremna" messageRef="Message_HranaSpremna" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:manualTask id="Task_PreuzetiHranu" name="Preuzeti hranu u restoranu">
+      <bpmn:incoming>Flow_D06</bpmn:incoming>
+      <bpmn:outgoing>Flow_D07</bpmn:outgoing>
+    </bpmn:manualTask>
+    <bpmn:manualTask id="Task_DostavitiHranu" name="Dostaviti hranu korisniku">
+      <bpmn:incoming>Flow_D07</bpmn:incoming>
+      <bpmn:outgoing>Flow_D08</bpmn:outgoing>
+    </bpmn:manualTask>
+    <bpmn:endEvent id="EndEvent_HranaDostavljena" name="Hrana dostavljena korisniku">
+      <bpmn:incoming>Flow_D08</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:userTask id="Task_PregledatiObavijest" name="Pregledati obavijest o dostavi">
+      <bpmn:incoming>Flow_D01</bpmn:incoming>
+      <bpmn:outgoing>Flow_D02</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="Gateway_DostavaPrihvacena" name="Dostava prihvaćena?">
+      <bpmn:incoming>Flow_D02</bpmn:incoming>
+      <bpmn:outgoing>Flow_D03</bpmn:outgoing>
+      <bpmn:outgoing>Flow_D04</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="EndEvent_DostavaOdbijena" name="Restoran obaviješten o odbijanju dostave">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="obavijestiti-restoran-odbijanje" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_D04</bpmn:incoming>
+      <bpmn:messageEventDefinition id="MED_Odbijanje" />
+    </bpmn:endEvent>
+    <bpmn:intermediateThrowEvent id="Event_RestoranObavijestenPrihvacanje" name="Restoran obaviješten o prihvaćanju dostave">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="obavijestiti-restoran-prihvacanje" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_D03</bpmn:incoming>
+      <bpmn:outgoing>Flow_D05</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MED_Prihvacanje" />
+    </bpmn:intermediateThrowEvent>
+    <bpmn:sequenceFlow id="Flow_D05" sourceRef="Event_RestoranObavijestenPrihvacanje" targetRef="Event_ObavijestHranaSpremna" />
+    <bpmn:sequenceFlow id="Flow_D06" sourceRef="Event_ObavijestHranaSpremna" targetRef="Task_PreuzetiHranu" />
+    <bpmn:sequenceFlow id="Flow_D07" sourceRef="Task_PreuzetiHranu" targetRef="Task_DostavitiHranu" />
+    <bpmn:sequenceFlow id="Flow_D08" sourceRef="Task_DostavitiHranu" targetRef="EndEvent_HranaDostavljena" />
+    <bpmn:sequenceFlow id="Flow_D01" sourceRef="StartEvent_ObavijestDostava" targetRef="Task_PregledatiObavijest" />
+    <bpmn:sequenceFlow id="Flow_D02" sourceRef="Task_PregledatiObavijest" targetRef="Gateway_DostavaPrihvacena" />
+    <bpmn:sequenceFlow id="Flow_D03" name="Da" sourceRef="Gateway_DostavaPrihvacena" targetRef="Event_RestoranObavijestenPrihvacanje">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=prihvacaDostavu = true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_D04" name="Ne" sourceRef="Gateway_DostavaPrihvacena" targetRef="EndEvent_DostavaOdbijena">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=prihvacaDostavu = false</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:startEvent id="StartEvent_ObavijestDostava" name="Pristigla obavijest o traženoj dostavi">
+      <bpmn:outgoing>Flow_D01</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MED_ZahtjevDostave" messageRef="Message_ZahtjevDostave" />
+    </bpmn:startEvent>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_Wolt">
+    <bpmndi:BPMNPlane id="BPMNPlane_Wolt" bpmnElement="Collaboration_Wolt">
+      <bpmndi:BPMNShape id="Participant_Korisnik_di" bpmnElement="Participant_Korisnik" isHorizontal="true">
+        <dc:Bounds x="160" y="60" width="2290" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Participant_Restoran_di" bpmnElement="Participant_Restoran" isHorizontal="true">
+        <dc:Bounds x="160" y="160" width="2290" height="540" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Kuhinja_di" bpmnElement="Lane_Kuhinja" isHorizontal="true">
+        <dc:Bounds x="190" y="520" width="2260" height="180" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Djelatnik_di" bpmnElement="Lane_Djelatnik" isHorizontal="true">
+        <dc:Bounds x="190" y="160" width="2260" height="360" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_OdgovorDostavljaca_di" bpmnElement="Event_OdgovorDostavljaca">
+        <dc:Bounds x="1342" y="302" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1284" y="258" width="86" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_DostavljacPrihvatio_di" bpmnElement="Gateway_DostavljacPrihvatio" isMarkerVisible="true">
+        <dc:Bounds x="1425" y="295" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1405" y="255" width="90" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_Join1_di" bpmnElement="Gateway_Join1">
+        <dc:Bounds x="1625" y="295" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_Split2_di" bpmnElement="Gateway_Split2">
+        <dc:Bounds x="1715" y="295" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_ObavijestitiKorisnika_di" bpmnElement="Task_ObavijestitiKorisnika">
+        <dc:Bounds x="1820" y="180" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_IzraditiRacun_di" bpmnElement="Task_IzraditiRacun">
+        <dc:Bounds x="1820" y="280" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_ObavijestitiDostavljacaSpremna_di" bpmnElement="Task_ObavijestitiDostavljacaSpremna">
+        <dc:Bounds x="1820" y="380" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_Join2_di" bpmnElement="Gateway_Join2">
+        <dc:Bounds x="1975" y="295" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_PredatiHranu_di" bpmnElement="Task_PredatiHranu">
+        <dc:Bounds x="2060" y="280" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_HranaPredana_di" bpmnElement="EndEvent_HranaPredana">
+        <dc:Bounds x="2212" y="302" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2193" y="345" width="74" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="StartEvent_Narudzba_di" bpmnElement="StartEvent_Narudzba">
+        <dc:Bounds x="292" y="302" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="266" y="345" width="89" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_ObraditiNarudzbu_di" bpmnElement="Task_ObraditiNarudzbu">
+        <dc:Bounds x="440" y="280" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_Split1_di" bpmnElement="Gateway_Split1">
+        <dc:Bounds x="605" y="295" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_PripremitiHranu_di" bpmnElement="Task_PripremitiHranu">
+        <dc:Bounds x="580" y="570" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_ObavijestitiDostavljaca_di" bpmnElement="Task_ObavijestitiDostavljaca">
+        <dc:Bounds x="810" y="280" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_HranaZapakirana_di" bpmnElement="Event_HranaZapakirana">
+        <dc:Bounds x="1632" y="592" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1607" y="635" width="87" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_ZapakiratiHranu_di" bpmnElement="Task_ZapakiratiHranu">
+        <dc:Bounds x="1480" y="570" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_ZatrazitiNovogDostavljaca_di" bpmnElement="Task_ZatrazitiNovogDostavljaca">
+        <dc:Bounds x="1090" y="400" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_R06_di" bpmnElement="Flow_R06">
+        <di:waypoint x="910" y="320" />
+        <di:waypoint x="1342" y="320" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_R07_di" bpmnElement="Flow_R07">
+        <di:waypoint x="1378" y="320" />
+        <di:waypoint x="1425" y="320" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_R08_di" bpmnElement="Flow_R08">
+        <di:waypoint x="1475" y="320" />
+        <di:waypoint x="1625" y="320" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1540" y="302" width="15" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_R09_di" bpmnElement="Flow_R09">
+        <di:waypoint x="1450" y="345" />
+        <di:waypoint x="1450" y="440" />
+        <di:waypoint x="1190" y="440" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1458" y="380" width="15" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_R13_di" bpmnElement="Flow_R13">
+        <di:waypoint x="1650" y="592" />
+        <di:waypoint x="1650" y="345" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_R14_di" bpmnElement="Flow_R14">
+        <di:waypoint x="1675" y="320" />
+        <di:waypoint x="1715" y="320" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_R15_di" bpmnElement="Flow_R15">
+        <di:waypoint x="1740" y="295" />
+        <di:waypoint x="1740" y="220" />
+        <di:waypoint x="1820" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_R16_di" bpmnElement="Flow_R16">
+        <di:waypoint x="1765" y="320" />
+        <di:waypoint x="1820" y="320" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_R17_di" bpmnElement="Flow_R17">
+        <di:waypoint x="1740" y="345" />
+        <di:waypoint x="1740" y="420" />
+        <di:waypoint x="1820" y="420" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_R18_di" bpmnElement="Flow_R18">
+        <di:waypoint x="1920" y="220" />
+        <di:waypoint x="2000" y="220" />
+        <di:waypoint x="2000" y="295" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_R19_di" bpmnElement="Flow_R19">
+        <di:waypoint x="1920" y="320" />
+        <di:waypoint x="1975" y="320" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_R20_di" bpmnElement="Flow_R20">
+        <di:waypoint x="1920" y="420" />
+        <di:waypoint x="2000" y="420" />
+        <di:waypoint x="2000" y="345" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_R21_di" bpmnElement="Flow_R21">
+        <di:waypoint x="2025" y="320" />
+        <di:waypoint x="2060" y="320" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_R22_di" bpmnElement="Flow_R22">
+        <di:waypoint x="2160" y="320" />
+        <di:waypoint x="2212" y="320" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_R01_di" bpmnElement="Flow_R01">
+        <di:waypoint x="328" y="320" />
+        <di:waypoint x="440" y="320" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_R02_di" bpmnElement="Flow_R02">
+        <di:waypoint x="540" y="320" />
+        <di:waypoint x="605" y="320" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_R04_di" bpmnElement="Flow_R04">
+        <di:waypoint x="630" y="345" />
+        <di:waypoint x="630" y="570" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_R11_di" bpmnElement="Flow_R11">
+        <di:waypoint x="680" y="610" />
+        <di:waypoint x="1480" y="610" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_R12_di" bpmnElement="Flow_R12">
+        <di:waypoint x="1580" y="610" />
+        <di:waypoint x="1632" y="610" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_14bhh0t_di" bpmnElement="Flow_14bhh0t">
+        <di:waypoint x="655" y="320" />
+        <di:waypoint x="810" y="320" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1j1ns1g_di" bpmnElement="Flow_1j1ns1g">
+        <di:waypoint x="1090" y="440" />
+        <di:waypoint x="860" y="440" />
+        <di:waypoint x="860" y="360" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="Participant_Dostavljac_di" bpmnElement="Participant_Dostavljac" isHorizontal="true">
+        <dc:Bounds x="160" y="780" width="2290" height="240" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_ObavijestHranaSpremna_di" bpmnElement="Event_ObavijestHranaSpremna">
+        <dc:Bounds x="1852" y="842" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1827" y="885" width="86" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_PreuzetiHranu_di" bpmnElement="Task_PreuzetiHranu">
+        <dc:Bounds x="2060" y="820" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_DostavitiHranu_di" bpmnElement="Task_DostavitiHranu">
+        <dc:Bounds x="2210" y="820" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_HranaDostavljena_di" bpmnElement="EndEvent_HranaDostavljena">
+        <dc:Bounds x="2362" y="842" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2336" y="885" width="89" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_PregledatiObavijest_di" bpmnElement="Task_PregledatiObavijest">
+        <dc:Bounds x="940" y="820" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_DostavaPrihvacena_di" bpmnElement="Gateway_DostavaPrihvacena" isMarkerVisible="true">
+        <dc:Bounds x="1095" y="835" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1068" y="805" width="104" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="EndEvent_DostavaOdbijena_di" bpmnElement="EndEvent_DostavaOdbijena">
+        <dc:Bounds x="1342" y="942" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1378" y="976.5" width="104" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_RestoranObavijestenPrihvacanje_di" bpmnElement="Event_RestoranObavijestenPrihvacanje">
+        <dc:Bounds x="1357" y="842" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1361" y="880" width="98" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="StartEvent_ObavijestDostava_di" bpmnElement="StartEvent_ObavijestDostava">
+        <dc:Bounds x="802" y="842" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="773" y="885" width="95" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_D05_di" bpmnElement="Flow_D05">
+        <di:waypoint x="1393" y="860" />
+        <di:waypoint x="1852" y="860" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_D06_di" bpmnElement="Flow_D06">
+        <di:waypoint x="1888" y="860" />
+        <di:waypoint x="2060" y="860" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_D07_di" bpmnElement="Flow_D07">
+        <di:waypoint x="2160" y="860" />
+        <di:waypoint x="2210" y="860" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_D08_di" bpmnElement="Flow_D08">
+        <di:waypoint x="2310" y="860" />
+        <di:waypoint x="2362" y="860" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_D01_di" bpmnElement="Flow_D01">
+        <di:waypoint x="838" y="860" />
+        <di:waypoint x="940" y="860" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_D02_di" bpmnElement="Flow_D02">
+        <di:waypoint x="1040" y="860" />
+        <di:waypoint x="1095" y="860" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_D03_di" bpmnElement="Flow_D03">
+        <di:waypoint x="1145" y="860" />
+        <di:waypoint x="1357" y="860" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1162" y="842" width="15" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_D04_di" bpmnElement="Flow_D04">
+        <di:waypoint x="1120" y="885" />
+        <di:waypoint x="1120" y="960" />
+        <di:waypoint x="1342" y="960" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1128" y="915" width="15" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Association_20min_di" bpmnElement="Association_20min">
+        <di:waypoint x="1348" y="305" />
+        <di:waypoint x="1270" y="235" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="Annotation_20min_di" bpmnElement="Annotation_20min">
+        <dc:Bounds x="1090" y="180" width="200" height="55" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="MF_HranaNaPutu_di" bpmnElement="MF_HranaNaPutu">
+        <di:waypoint x="1870" y="180" />
+        <di:waypoint x="1870" y="120" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1879" y="135" width="132" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_DostavaKorisniku_di" bpmnElement="MF_DostavaKorisniku">
+        <di:waypoint x="2260" y="820" />
+        <di:waypoint x="2260" y="120" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2268" y="735" width="79" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_Narudzba_di" bpmnElement="MF_Narudzba">
+        <di:waypoint x="310" y="120" />
+        <di:waypoint x="310" y="302" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="259" y="200" width="71" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_Prihvacanje_di" bpmnElement="MF_Prihvacanje">
+        <di:waypoint x="1375" y="842" />
+        <di:waypoint x="1375" y="330" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="786" y="630" width="100" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_Odbijanje_di" bpmnElement="MF_Odbijanje">
+        <di:waypoint x="1345" y="950" />
+        <di:waypoint x="1345" y="330" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="824" y="360" width="89" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_HranaSpremna_di" bpmnElement="MF_HranaSpremna">
+        <di:waypoint x="1870" y="460" />
+        <di:waypoint x="1870" y="842" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1878" y="735" width="126" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_PredajaHrane_di" bpmnElement="MF_PredajaHrane">
+        <di:waypoint x="2110" y="360" />
+        <di:waypoint x="2110" y="820" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2118" y="735" width="87" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_ZahtjevDostave_di" bpmnElement="MF_ZahtjevDostave">
+        <di:waypoint x="820" y="360" />
+        <di:waypoint x="820" y="842" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="687" y="720" width="93" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
