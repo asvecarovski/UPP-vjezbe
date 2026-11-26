@@ -1,0 +1,1952 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_McDonalds" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.52.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.6.0">
+  <bpmn:collaboration id="Collaboration_McDonalds">
+    <bpmn:participant id="P_Dostavljac" name="WOLT / GLOVO – DOSTAVA HRANE" processRef="Proc_Dostava" />
+    <bpmn:participant id="P_Kupac" name="KUPAC" processRef="Proc_Kupac" />
+    <bpmn:participant id="P_Obrada" name="McDONALD&#39;S – OBRADA NARUDŽBI I PRIPREMA HRANE" processRef="Proc_Obrada" />
+    <bpmn:messageFlow id="M1" name="Narudžba za dostavu" sourceRef="K_App" targetRef="D_Start" />
+    <bpmn:messageFlow id="M2" name="Narudžba (plaćena online)" sourceRef="K_App" targetRef="O_StApp" />
+    <bpmn:messageFlow id="M3" name="Plaćena narudžba" sourceRef="K_Kio3" targetRef="O_StKioP" />
+    <bpmn:messageFlow id="M4" name="Narudžba s kioska" sourceRef="K_Kio4" targetRef="O_StKioG" />
+    <bpmn:messageFlow id="M5" name="Narudžba" sourceRef="K_Sal1" targetRef="O_StSal" />
+    <bpmn:messageFlow id="M6" name="Narudžba" sourceRef="K_DT1" targetRef="O_StDT" />
+    <bpmn:messageFlow id="M7" name="Loyalty QR kod" sourceRef="K_Sal2" targetRef="O_LoyScan" />
+    <bpmn:messageFlow id="M8" name="Plaćanje" sourceRef="K_Sal3" targetRef="O_Napl" />
+    <bpmn:messageFlow id="M9" name="Plaćanje gotovinom" sourceRef="K_Kio5" targetRef="O_Napl" />
+    <bpmn:messageFlow id="M10" name="Plaćanje" sourceRef="K_DT2" targetRef="O_Napl" />
+    <bpmn:messageFlow id="M11" name="Prozvana narudžba" sourceRef="O_Pult" targetRef="K_SalPreuzeti" />
+    <bpmn:messageFlow id="M12" name="Narudžba" sourceRef="O_Prozor" targetRef="K_DT3" />
+    <bpmn:messageFlow id="M13" name="Zapakirana narudžba" sourceRef="O_Dostavljacu" targetRef="D_Preuzeti" />
+    <bpmn:messageFlow id="M14" name="Upit o statusu" sourceRef="K_SalUpit" targetRef="O_BStatus" />
+    <bpmn:messageFlow id="M15" name="Status narudžbe" sourceRef="O_Status" targetRef="K_SalInfo" />
+    <bpmn:messageFlow id="M16" name="Pritužba" sourceRef="K_SalPrit" targetRef="O_BPrit" />
+    <bpmn:messageFlow id="M17" name="Upit o statusu" sourceRef="D_Upit" targetRef="O_BStatus" />
+    <bpmn:messageFlow id="M18" name="Narudžba" sourceRef="D_Dostaviti" targetRef="K_AppPreuzeti" />
+    <bpmn:messageFlow id="M19" name="Upit o statusu dostave" sourceRef="K_AppUpit" targetRef="D_BS" />
+    <bpmn:messageFlow id="M20" name="Status dostave" sourceRef="D_Odgovor" targetRef="K_AppInfo" />
+  </bpmn:collaboration>
+  <bpmn:process id="Proc_Dostava" name="Dostava hrane" isExecutable="false">
+    <bpmn:startEvent id="D_Start" name="Zahtjev za dostavu primljen">
+      <bpmn:outgoing>DF1</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="D_Start_Def" messageRef="Msg_Dostava" />
+    </bpmn:startEvent>
+    <bpmn:userTask id="D_Prihvatiti" name="Prihvatiti zahtjev za dostavu">
+      <bpmn:incoming>DF1</bpmn:incoming>
+      <bpmn:outgoing>DF2</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:subProcess id="D_SP" name="Izvršiti dostavu">
+      <bpmn:incoming>DF2</bpmn:incoming>
+      <bpmn:outgoing>DF9</bpmn:outgoing>
+      <bpmn:startEvent id="D_SPs" name="Dostava započeta">
+        <bpmn:outgoing>DF3</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:manualTask id="D_Doci" name="Doći u restoran">
+        <bpmn:incoming>DF3</bpmn:incoming>
+        <bpmn:outgoing>DF4</bpmn:outgoing>
+      </bpmn:manualTask>
+      <bpmn:receiveTask id="D_Preuzeti" name="Preuzeti narudžbu u restoranu" messageRef="Msg_Predaja">
+        <bpmn:incoming>DF4</bpmn:incoming>
+        <bpmn:outgoing>DF5</bpmn:outgoing>
+      </bpmn:receiveTask>
+      <bpmn:manualTask id="D_Dostaviti" name="Dostaviti narudžbu kupcu">
+        <bpmn:incoming>DF5</bpmn:incoming>
+        <bpmn:outgoing>DF6</bpmn:outgoing>
+      </bpmn:manualTask>
+      <bpmn:endEvent id="D_SPe" name="Narudžba predana kupcu">
+        <bpmn:incoming>DF6</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:boundaryEvent id="D_BT" name="Nakon 10 minuta čekanja u restoranu" cancelActivity="false" attachedToRef="D_Preuzeti">
+        <bpmn:outgoing>DF7</bpmn:outgoing>
+        <bpmn:timerEventDefinition id="D_BT_Def">
+          <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT10M</bpmn:timeDuration>
+        </bpmn:timerEventDefinition>
+      </bpmn:boundaryEvent>
+      <bpmn:sendTask id="D_Upit" name="Upitati blagajnika o statusu narudžbe">
+        <bpmn:extensionElements>
+          <zeebe:taskDefinition type="upit-status-dostavljac" />
+        </bpmn:extensionElements>
+        <bpmn:incoming>DF7</bpmn:incoming>
+      </bpmn:sendTask>
+      <bpmn:sequenceFlow id="DF3" sourceRef="D_SPs" targetRef="D_Doci" />
+      <bpmn:sequenceFlow id="DF4" sourceRef="D_Doci" targetRef="D_Preuzeti" />
+      <bpmn:sequenceFlow id="DF5" sourceRef="D_Preuzeti" targetRef="D_Dostaviti" />
+      <bpmn:sequenceFlow id="DF6" sourceRef="D_Dostaviti" targetRef="D_SPe" />
+      <bpmn:sequenceFlow id="DF7" sourceRef="D_BT" targetRef="D_Upit" />
+    </bpmn:subProcess>
+    <bpmn:endEvent id="D_End" name="Narudžba dostavljena">
+      <bpmn:incoming>DF9</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sendTask id="D_Odgovor" name="Odgovoriti kupcu o statusu dostave">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="odgovor-status-dostave" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>DF10</bpmn:incoming>
+    </bpmn:sendTask>
+    <bpmn:boundaryEvent id="D_BS" name="Primljen upit kupca o statusu dostave" cancelActivity="false" attachedToRef="D_SP">
+      <bpmn:outgoing>DF10</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="D_BS_Def" messageRef="Msg_UpitDostava" />
+    </bpmn:boundaryEvent>
+    <bpmn:sequenceFlow id="DF1" sourceRef="D_Start" targetRef="D_Prihvatiti" />
+    <bpmn:sequenceFlow id="DF2" sourceRef="D_Prihvatiti" targetRef="D_SP" />
+    <bpmn:sequenceFlow id="DF9" sourceRef="D_SP" targetRef="D_End" />
+    <bpmn:sequenceFlow id="DF10" sourceRef="D_BS" targetRef="D_Odgovor" />
+  </bpmn:process>
+  <bpmn:process id="Proc_Kupac" name="Naručivanje hrane" isExecutable="false">
+    <bpmn:sendTask id="K_App" name="Naručiti i platiti hranu u aplikaciji">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="naruciti-app" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>KF2</bpmn:incoming>
+      <bpmn:outgoing>KF3</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:receiveTask id="K_AppPreuzeti" name="Preuzeti narudžbu od dostavljača" messageRef="Msg_Dostavljeno">
+      <bpmn:incoming>KF3</bpmn:incoming>
+      <bpmn:outgoing>KF7</bpmn:outgoing>
+    </bpmn:receiveTask>
+    <bpmn:sendTask id="K_AppUpit" name="Poslati upit o statusu dostave">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="upit-status-app" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>KF4</bpmn:incoming>
+      <bpmn:outgoing>KF5</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:intermediateCatchEvent id="K_AppInfo" name="Informacija o dostavi primljena">
+      <bpmn:incoming>KF5</bpmn:incoming>
+      <bpmn:messageEventDefinition id="K_AppInfo_Def" messageRef="Msg_InfoDostava" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:exclusiveGateway id="K_Msit">
+      <bpmn:incoming>KF7</bpmn:incoming>
+      <bpmn:incoming>KF35</bpmn:incoming>
+      <bpmn:incoming>KF39</bpmn:incoming>
+      <bpmn:outgoing>KF8</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:manualTask id="K_Pojesti" name="Pojesti hranu">
+      <bpmn:incoming>KF8</bpmn:incoming>
+      <bpmn:outgoing>KF9</bpmn:outgoing>
+    </bpmn:manualTask>
+    <bpmn:endEvent id="K_End" name="Kupac je sit">
+      <bpmn:incoming>KF9</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:userTask id="K_Kio1" name="Odabrati proizvode na kiosku">
+      <bpmn:incoming>KF10</bpmn:incoming>
+      <bpmn:outgoing>KF11</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="K_KioLoy" name="Član loyalty programa?">
+      <bpmn:incoming>KF11</bpmn:incoming>
+      <bpmn:outgoing>KF12</bpmn:outgoing>
+      <bpmn:outgoing>KF13</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="K_Kio2" name="Skenirati loyalty QR kod na kiosku">
+      <bpmn:incoming>KF12</bpmn:incoming>
+      <bpmn:outgoing>KF14</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="K_KioLoyM">
+      <bpmn:incoming>KF13</bpmn:incoming>
+      <bpmn:incoming>KF14</bpmn:incoming>
+      <bpmn:outgoing>KF15</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="K_KioPay" name="Način plaćanja?">
+      <bpmn:incoming>KF15</bpmn:incoming>
+      <bpmn:outgoing>KF16</bpmn:outgoing>
+      <bpmn:outgoing>KF17</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="K_Kio3" name="Platiti i potvrditi narudžbu na kiosku">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="kiosk-placeno" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>KF16</bpmn:incoming>
+      <bpmn:outgoing>KF19</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:sendTask id="K_Kio4" name="Potvrditi narudžbu na kiosku">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="kiosk-gotovina" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>KF17</bpmn:incoming>
+      <bpmn:outgoing>KF18</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:sendTask id="K_Kio5" name="Platiti gotovinom na šalteru">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="platiti-gotovinom" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>KF18</bpmn:incoming>
+      <bpmn:outgoing>KF20</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:exclusiveGateway id="K_KioM">
+      <bpmn:incoming>KF19</bpmn:incoming>
+      <bpmn:incoming>KF20</bpmn:incoming>
+      <bpmn:outgoing>KF28</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="K_Sal1" name="Naručiti hranu na šalteru">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="naruciti-salter" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>KF21</bpmn:incoming>
+      <bpmn:outgoing>KF22</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:exclusiveGateway id="K_SalLoy" name="Član loyalty programa?">
+      <bpmn:incoming>KF22</bpmn:incoming>
+      <bpmn:outgoing>KF23</bpmn:outgoing>
+      <bpmn:outgoing>KF24</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="K_Sal2" name="Pokazati loyalty QR kod">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="pokazati-qr" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>KF23</bpmn:incoming>
+      <bpmn:outgoing>KF25</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:exclusiveGateway id="K_SalLoyM">
+      <bpmn:incoming>KF24</bpmn:incoming>
+      <bpmn:incoming>KF25</bpmn:incoming>
+      <bpmn:outgoing>KF26</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="K_Sal3" name="Platiti narudžbu na šalteru">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="platiti-salter" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>KF26</bpmn:incoming>
+      <bpmn:outgoing>KF27</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:exclusiveGateway id="K_Pult">
+      <bpmn:incoming>KF27</bpmn:incoming>
+      <bpmn:incoming>KF28</bpmn:incoming>
+      <bpmn:outgoing>KF29</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:receiveTask id="K_SalPreuzeti" name="Preuzeti narudžbu na pultu" messageRef="Msg_Prozvana">
+      <bpmn:incoming>KF29</bpmn:incoming>
+      <bpmn:outgoing>KF35</bpmn:outgoing>
+    </bpmn:receiveTask>
+    <bpmn:sendTask id="K_SalUpit" name="Upitati osoblje o statusu narudžbe">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="upit-status-salter" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>KF30</bpmn:incoming>
+      <bpmn:outgoing>KF31</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:intermediateCatchEvent id="K_SalInfo" name="Informacija o statusu primljena">
+      <bpmn:incoming>KF31</bpmn:incoming>
+      <bpmn:messageEventDefinition id="K_SalInfo_Def" messageRef="Msg_InfoStatus" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:sendTask id="K_SalPrit" name="Uložiti pritužbu">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="ulozi-prituzbu" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>KF33</bpmn:incoming>
+    </bpmn:sendTask>
+    <bpmn:sendTask id="K_DT1" name="Naručiti hranu preko zvučnika">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="naruciti-dt" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>KF36</bpmn:incoming>
+      <bpmn:outgoing>KF37</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:sendTask id="K_DT2" name="Platiti narudžbu na prvom prozoru">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="platiti-dt" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>KF37</bpmn:incoming>
+      <bpmn:outgoing>KF38</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:receiveTask id="K_DT3" name="Preuzeti narudžbu na drugom prozoru" messageRef="Msg_Prozor">
+      <bpmn:incoming>KF38</bpmn:incoming>
+      <bpmn:outgoing>KF39</bpmn:outgoing>
+    </bpmn:receiveTask>
+    <bpmn:exclusiveGateway id="K_Nacin" name="Način naručivanja?">
+      <bpmn:incoming>KF1</bpmn:incoming>
+      <bpmn:outgoing>KF2</bpmn:outgoing>
+      <bpmn:outgoing>KF10</bpmn:outgoing>
+      <bpmn:outgoing>KF21</bpmn:outgoing>
+      <bpmn:outgoing>KF36</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:startEvent id="K_Start" name="Kupac je gladan">
+      <bpmn:outgoing>KF1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:boundaryEvent id="K_SalT1" name="Nakon 10 minuta čekanja" cancelActivity="false" attachedToRef="K_SalPreuzeti">
+      <bpmn:outgoing>KF30</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="K_SalT1_Def">
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT10M</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:boundaryEvent id="K_SalT2" name="Nakon 20 minuta čekanja" cancelActivity="false" attachedToRef="K_SalPreuzeti">
+      <bpmn:outgoing>KF33</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="K_SalT2_Def">
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT20M</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:boundaryEvent id="K_AppT" name="Nakon 45 minuta čekanja" cancelActivity="false" attachedToRef="K_AppPreuzeti">
+      <bpmn:outgoing>KF4</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="K_AppT_Def">
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT45M</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:sequenceFlow id="KF2" name="Aplikacija" sourceRef="K_Nacin" targetRef="K_App" />
+    <bpmn:sequenceFlow id="KF3" sourceRef="K_App" targetRef="K_AppPreuzeti" />
+    <bpmn:sequenceFlow id="KF7" sourceRef="K_AppPreuzeti" targetRef="K_Msit" />
+    <bpmn:sequenceFlow id="KF4" sourceRef="K_AppT" targetRef="K_AppUpit" />
+    <bpmn:sequenceFlow id="KF5" sourceRef="K_AppUpit" targetRef="K_AppInfo" />
+    <bpmn:sequenceFlow id="KF35" sourceRef="K_SalPreuzeti" targetRef="K_Msit" />
+    <bpmn:sequenceFlow id="KF39" sourceRef="K_DT3" targetRef="K_Msit" />
+    <bpmn:sequenceFlow id="KF8" sourceRef="K_Msit" targetRef="K_Pojesti" />
+    <bpmn:sequenceFlow id="KF9" sourceRef="K_Pojesti" targetRef="K_End" />
+    <bpmn:sequenceFlow id="KF10" name="Kiosk" sourceRef="K_Nacin" targetRef="K_Kio1" />
+    <bpmn:sequenceFlow id="KF11" sourceRef="K_Kio1" targetRef="K_KioLoy" />
+    <bpmn:sequenceFlow id="KF12" name="Da" sourceRef="K_KioLoy" targetRef="K_Kio2">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=loyaltyClan = true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="KF13" name="Ne" sourceRef="K_KioLoy" targetRef="K_KioLoyM">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=loyaltyClan = false</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="KF14" sourceRef="K_Kio2" targetRef="K_KioLoyM" />
+    <bpmn:sequenceFlow id="KF15" sourceRef="K_KioLoyM" targetRef="K_KioPay" />
+    <bpmn:sequenceFlow id="KF16" name="Kartica / mobilno" sourceRef="K_KioPay" targetRef="K_Kio3">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=placanje != "gotovina"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="KF17" name="Gotovina" sourceRef="K_KioPay" targetRef="K_Kio4">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=placanje = "gotovina"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="KF19" sourceRef="K_Kio3" targetRef="K_KioM" />
+    <bpmn:sequenceFlow id="KF18" sourceRef="K_Kio4" targetRef="K_Kio5" />
+    <bpmn:sequenceFlow id="KF20" sourceRef="K_Kio5" targetRef="K_KioM" />
+    <bpmn:sequenceFlow id="KF28" sourceRef="K_KioM" targetRef="K_Pult" />
+    <bpmn:sequenceFlow id="KF21" name="Šalter" sourceRef="K_Nacin" targetRef="K_Sal1" />
+    <bpmn:sequenceFlow id="KF22" sourceRef="K_Sal1" targetRef="K_SalLoy" />
+    <bpmn:sequenceFlow id="KF23" name="Da" sourceRef="K_SalLoy" targetRef="K_Sal2">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=loyaltyClan = true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="KF24" name="Ne" sourceRef="K_SalLoy" targetRef="K_SalLoyM">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=loyaltyClan = false</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="KF25" sourceRef="K_Sal2" targetRef="K_SalLoyM" />
+    <bpmn:sequenceFlow id="KF26" sourceRef="K_SalLoyM" targetRef="K_Sal3" />
+    <bpmn:sequenceFlow id="KF27" sourceRef="K_Sal3" targetRef="K_Pult" />
+    <bpmn:sequenceFlow id="KF29" sourceRef="K_Pult" targetRef="K_SalPreuzeti" />
+    <bpmn:sequenceFlow id="KF30" sourceRef="K_SalT1" targetRef="K_SalUpit" />
+    <bpmn:sequenceFlow id="KF31" sourceRef="K_SalUpit" targetRef="K_SalInfo" />
+    <bpmn:sequenceFlow id="KF33" sourceRef="K_SalT2" targetRef="K_SalPrit" />
+    <bpmn:sequenceFlow id="KF36" name="Drive Thru" sourceRef="K_Nacin" targetRef="K_DT1" />
+    <bpmn:sequenceFlow id="KF37" sourceRef="K_DT1" targetRef="K_DT2" />
+    <bpmn:sequenceFlow id="KF38" sourceRef="K_DT2" targetRef="K_DT3" />
+    <bpmn:sequenceFlow id="KF1" sourceRef="K_Start" targetRef="K_Nacin" />
+  </bpmn:process>
+  <bpmn:process id="Proc_Obrada" name="Obrada narudžbi i priprema hrane" isExecutable="true">
+    <bpmn:laneSet id="LaneSet_Proc_Obrada">
+      <bpmn:lane id="L_Kuhar" name="Kuhinjsko osoblje">
+        <bpmn:flowNodeRef>H_Pult</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>H_SP</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>H_BT</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>H_BGuzva</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>O_BPrit</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>O_BStatus</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="L_VodKuh" name="Voditelj kuhinje">
+        <bpmn:flowNodeRef>H_Osoblje</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="L_Sustav" name="Sustav za narudžbe (POS)">
+        <bpmn:flowNodeRef>O_Proslijediti</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>O_Zaslon</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="L_Blagajnik" name="Blagajnik">
+        <bpmn:flowNodeRef>O_StApp</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>O_Tablet</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>O_Mr4</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>O_StKioP</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>O_StKioG</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>O_StSal</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>O_StDT</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>O_M0</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>O_Unijeti</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>O_Loy</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>O_LoyScan</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>O_LoyM</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>O_Mnapl</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>O_Mkuh</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>O_Status</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>O_Kanal</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>O_Dostavljacu</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>O_Pult</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>O_Prozor</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>O_Mizd</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>O_End</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>O_Napl</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="L_Voditelj" name="Voditelj smjene">
+        <bpmn:flowNodeRef>O_Razmotriti</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>O_Oprav</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>O_Kupon</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>O_Objasniti</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>O_OpravM</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>O_PritE</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="O_StApp" name="Narudžba iz aplikacije zaprimljena">
+      <bpmn:outgoing>OF1</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="O_StApp_Def" messageRef="Msg_NarApp" />
+    </bpmn:startEvent>
+    <bpmn:userTask id="O_Tablet" name="Prihvatiti narudžbu na tabletu">
+      <bpmn:incoming>OF1</bpmn:incoming>
+      <bpmn:outgoing>OF2</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="O_Mr4">
+      <bpmn:incoming>OF2</bpmn:incoming>
+      <bpmn:incoming>OF3</bpmn:incoming>
+      <bpmn:outgoing>OF15</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:startEvent id="O_StKioP" name="Plaćena narudžba s kioska zaprimljena">
+      <bpmn:outgoing>OF3</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="O_StKioP_Def" messageRef="Msg_NarKioskP" />
+    </bpmn:startEvent>
+    <bpmn:startEvent id="O_StKioG" name="Narudžba s kioska zaprimljena (gotovina)">
+      <bpmn:outgoing>OF12</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="O_StKioG_Def" messageRef="Msg_NarKioskG" />
+    </bpmn:startEvent>
+    <bpmn:startEvent id="O_StSal" name="Narudžba na šalteru zaprimljena">
+      <bpmn:outgoing>OF4</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="O_StSal_Def" messageRef="Msg_NarSalter" />
+    </bpmn:startEvent>
+    <bpmn:startEvent id="O_StDT" name="Narudžba na Drive Thru zaprimljena">
+      <bpmn:outgoing>OF5</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="O_StDT_Def" messageRef="Msg_NarDT" />
+    </bpmn:startEvent>
+    <bpmn:exclusiveGateway id="O_M0">
+      <bpmn:incoming>OF4</bpmn:incoming>
+      <bpmn:incoming>OF5</bpmn:incoming>
+      <bpmn:outgoing>OF6</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="O_Unijeti" name="Unijeti narudžbu u POS">
+      <bpmn:incoming>OF6</bpmn:incoming>
+      <bpmn:outgoing>OF7</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="O_Loy" name="Kupac pokazao loyalty QR kod?">
+      <bpmn:incoming>OF7</bpmn:incoming>
+      <bpmn:outgoing>OF8</bpmn:outgoing>
+      <bpmn:outgoing>OF9</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="O_LoyScan" name="Skenirati loyalty QR kod i primijeniti pogodnosti">
+      <bpmn:incoming>OF8</bpmn:incoming>
+      <bpmn:outgoing>OF10</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="O_LoyM">
+      <bpmn:incoming>OF9</bpmn:incoming>
+      <bpmn:incoming>OF10</bpmn:incoming>
+      <bpmn:outgoing>OF11</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="O_Mnapl">
+      <bpmn:incoming>OF11</bpmn:incoming>
+      <bpmn:incoming>OF12</bpmn:incoming>
+      <bpmn:outgoing>OF13</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:subProcess id="O_Napl" name="Naplatiti narudžbu">
+      <bpmn:incoming>OF13</bpmn:incoming>
+      <bpmn:outgoing>OF14</bpmn:outgoing>
+      <bpmn:startEvent id="N_St" name="Naplata započeta">
+        <bpmn:outgoing>NF1</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:exclusiveGateway id="N_M">
+        <bpmn:incoming>NF1</bpmn:incoming>
+        <bpmn:incoming>NF12</bpmn:incoming>
+        <bpmn:outgoing>NF2</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:exclusiveGateway id="N_Nacin" name="Način plaćanja?">
+        <bpmn:incoming>NF2</bpmn:incoming>
+        <bpmn:outgoing>NF3</bpmn:outgoing>
+        <bpmn:outgoing>NF4</bpmn:outgoing>
+        <bpmn:outgoing>NF5</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:userTask id="N_Mob" name="Naplatiti mobilnim plaćanjem">
+        <bpmn:incoming>NF3</bpmn:incoming>
+        <bpmn:outgoing>NF6</bpmn:outgoing>
+      </bpmn:userTask>
+      <bpmn:userTask id="N_Got" name="Primiti gotovinu i vratiti ostatak">
+        <bpmn:incoming>NF4</bpmn:incoming>
+        <bpmn:outgoing>NF7</bpmn:outgoing>
+      </bpmn:userTask>
+      <bpmn:userTask id="N_Kar" name="Naplatiti karticom na POS terminalu">
+        <bpmn:incoming>NF5</bpmn:incoming>
+        <bpmn:outgoing>NF8</bpmn:outgoing>
+      </bpmn:userTask>
+      <bpmn:exclusiveGateway id="N_Mp">
+        <bpmn:incoming>NF6</bpmn:incoming>
+        <bpmn:incoming>NF7</bpmn:incoming>
+        <bpmn:incoming>NF8</bpmn:incoming>
+        <bpmn:outgoing>NF9</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:serviceTask id="N_Racun" name="Izdati račun">
+        <bpmn:extensionElements>
+          <zeebe:taskDefinition type="izdati-racun" />
+        </bpmn:extensionElements>
+        <bpmn:incoming>NF9</bpmn:incoming>
+        <bpmn:outgoing>NF10</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:endEvent id="N_End" name="Narudžba plaćena">
+        <bpmn:incoming>NF10</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:boundaryEvent id="N_Err" name="Kartica odbijena" attachedToRef="N_Kar">
+        <bpmn:outgoing>NF11</bpmn:outgoing>
+        <bpmn:errorEventDefinition id="N_Err_Def" errorRef="Err_Kartica" />
+      </bpmn:boundaryEvent>
+      <bpmn:userTask id="N_Drugi" name="Zatražiti drugi način plaćanja">
+        <bpmn:incoming>NF11</bpmn:incoming>
+        <bpmn:outgoing>NF12</bpmn:outgoing>
+      </bpmn:userTask>
+      <bpmn:sequenceFlow id="NF1" sourceRef="N_St" targetRef="N_M" />
+      <bpmn:sequenceFlow id="NF2" sourceRef="N_M" targetRef="N_Nacin" />
+      <bpmn:sequenceFlow id="NF3" name="Mobilno" sourceRef="N_Nacin" targetRef="N_Mob">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=placanje = "mobilno"</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="NF4" name="Gotovina" sourceRef="N_Nacin" targetRef="N_Got">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=placanje = "gotovina"</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="NF5" name="Kartica" sourceRef="N_Nacin" targetRef="N_Kar">
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=placanje = "kartica"</bpmn:conditionExpression>
+      </bpmn:sequenceFlow>
+      <bpmn:sequenceFlow id="NF6" sourceRef="N_Mob" targetRef="N_Mp" />
+      <bpmn:sequenceFlow id="NF7" sourceRef="N_Got" targetRef="N_Mp" />
+      <bpmn:sequenceFlow id="NF8" sourceRef="N_Kar" targetRef="N_Mp" />
+      <bpmn:sequenceFlow id="NF9" sourceRef="N_Mp" targetRef="N_Racun" />
+      <bpmn:sequenceFlow id="NF10" sourceRef="N_Racun" targetRef="N_End" />
+      <bpmn:sequenceFlow id="NF11" sourceRef="N_Err" targetRef="N_Drugi" />
+      <bpmn:sequenceFlow id="NF12" sourceRef="N_Drugi" targetRef="N_M" />
+    </bpmn:subProcess>
+    <bpmn:exclusiveGateway id="O_Mkuh">
+      <bpmn:incoming>OF14</bpmn:incoming>
+      <bpmn:incoming>OF15</bpmn:incoming>
+      <bpmn:outgoing>OF16</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="O_Proslijediti" name="Proslijediti narudžbu na kuhinjski zaslon">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="proslijediti-kuhinji" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>OF16</bpmn:incoming>
+      <bpmn:outgoing>PF1</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:sendTask id="O_Status" name="Odgovoriti na upit o statusu">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="odgovor-status" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>PF3</bpmn:incoming>
+    </bpmn:sendTask>
+    <bpmn:userTask id="O_Razmotriti" name="Razmotriti pritužbu kupca">
+      <bpmn:incoming>PF5</bpmn:incoming>
+      <bpmn:outgoing>OF21</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="O_Oprav" name="Pritužba opravdana?">
+      <bpmn:incoming>OF21</bpmn:incoming>
+      <bpmn:outgoing>OF22</bpmn:outgoing>
+      <bpmn:outgoing>OF23</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="O_Kupon" name="Odobriti kupon ili besplatan proizvod">
+      <bpmn:incoming>OF22</bpmn:incoming>
+      <bpmn:outgoing>OF24</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="O_Objasniti" name="Objasniti kupcu razlog čekanja">
+      <bpmn:incoming>OF23</bpmn:incoming>
+      <bpmn:outgoing>OF25</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="O_OpravM">
+      <bpmn:incoming>OF24</bpmn:incoming>
+      <bpmn:incoming>OF25</bpmn:incoming>
+      <bpmn:outgoing>OF26</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="O_PritE" name="Pritužba riješena">
+      <bpmn:incoming>OF26</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="O_Zaslon" name="Prikazati dulje vrijeme čekanja na zaslonu">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="prikazati-cekanje" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>PF6</bpmn:incoming>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="O_Kanal" name="Način narudžbe">
+      <bpmn:incoming>PF2</bpmn:incoming>
+      <bpmn:outgoing>OF30</bpmn:outgoing>
+      <bpmn:outgoing>OF31</bpmn:outgoing>
+      <bpmn:outgoing>OF32</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:sendTask id="O_Dostavljacu" name="Predati narudžbu dostavljaču">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="predati-dostavljacu" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>OF30</bpmn:incoming>
+      <bpmn:outgoing>OF33</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:sendTask id="O_Pult" name="Prozvati broj i predati narudžbu na pultu">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="predati-pult" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>OF31</bpmn:incoming>
+      <bpmn:outgoing>OF34</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:sendTask id="O_Prozor" name="Predati narudžbu na drugom prozoru">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="predati-prozor" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>OF32</bpmn:incoming>
+      <bpmn:outgoing>OF35</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:exclusiveGateway id="O_Mizd">
+      <bpmn:incoming>OF33</bpmn:incoming>
+      <bpmn:incoming>OF34</bpmn:incoming>
+      <bpmn:incoming>OF35</bpmn:incoming>
+      <bpmn:outgoing>OF36</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="O_End" name="Narudžba izdana">
+      <bpmn:incoming>OF36</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:subProcess id="H_SP" name="Pripremiti narudžbu">
+      <bpmn:incoming>PF1</bpmn:incoming>
+      <bpmn:outgoing>HF15</bpmn:outgoing>
+      <bpmn:startEvent id="H_SPs" name="Priprema započeta">
+        <bpmn:outgoing>HF2</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:parallelGateway id="H_And">
+        <bpmn:incoming>HF2</bpmn:incoming>
+        <bpmn:outgoing>HF3</bpmn:outgoing>
+        <bpmn:outgoing>HF4</bpmn:outgoing>
+        <bpmn:outgoing>HF5</bpmn:outgoing>
+      </bpmn:parallelGateway>
+      <bpmn:manualTask id="H_Pomfrit" name="Pripremiti pomfrit i priloge">
+        <bpmn:incoming>HF3</bpmn:incoming>
+        <bpmn:outgoing>HF6</bpmn:outgoing>
+      </bpmn:manualTask>
+      <bpmn:manualTask id="H_Napitci" name="Pripremiti napitke">
+        <bpmn:incoming>HF4</bpmn:incoming>
+        <bpmn:outgoing>HF7</bpmn:outgoing>
+      </bpmn:manualTask>
+      <bpmn:manualTask id="H_Burgeri" name="Pripremiti burgere">
+        <bpmn:incoming>HF5</bpmn:incoming>
+        <bpmn:outgoing>HF8</bpmn:outgoing>
+      </bpmn:manualTask>
+      <bpmn:exclusiveGateway id="H_Mb">
+        <bpmn:incoming>HF8</bpmn:incoming>
+        <bpmn:incoming>HF11</bpmn:incoming>
+        <bpmn:outgoing>HF9</bpmn:outgoing>
+      </bpmn:exclusiveGateway>
+      <bpmn:manualTask id="H_Zamjena" name="Pripremiti zamjenski proizvod">
+        <bpmn:incoming>HF10</bpmn:incoming>
+        <bpmn:outgoing>HF11</bpmn:outgoing>
+      </bpmn:manualTask>
+      <bpmn:parallelGateway id="H_Join">
+        <bpmn:incoming>HF6</bpmn:incoming>
+        <bpmn:incoming>HF7</bpmn:incoming>
+        <bpmn:incoming>HF9</bpmn:incoming>
+        <bpmn:outgoing>HF13</bpmn:outgoing>
+      </bpmn:parallelGateway>
+      <bpmn:manualTask id="H_Sloziti" name="Složiti i zapakirati narudžbu">
+        <bpmn:incoming>HF13</bpmn:incoming>
+        <bpmn:outgoing>HF14</bpmn:outgoing>
+      </bpmn:manualTask>
+      <bpmn:endEvent id="H_SPe" name="Narudžba složena">
+        <bpmn:incoming>HF14</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:boundaryEvent id="H_Err" name="Sastojak nedostupan" attachedToRef="H_Burgeri">
+        <bpmn:outgoing>HF10</bpmn:outgoing>
+        <bpmn:errorEventDefinition id="H_Err_Def" errorRef="Err_Sastojak" />
+      </bpmn:boundaryEvent>
+      <bpmn:sequenceFlow id="HF2" sourceRef="H_SPs" targetRef="H_And" />
+      <bpmn:sequenceFlow id="HF3" sourceRef="H_And" targetRef="H_Pomfrit" />
+      <bpmn:sequenceFlow id="HF4" sourceRef="H_And" targetRef="H_Napitci" />
+      <bpmn:sequenceFlow id="HF5" sourceRef="H_And" targetRef="H_Burgeri" />
+      <bpmn:sequenceFlow id="HF6" sourceRef="H_Pomfrit" targetRef="H_Join" />
+      <bpmn:sequenceFlow id="HF7" sourceRef="H_Napitci" targetRef="H_Join" />
+      <bpmn:sequenceFlow id="HF8" sourceRef="H_Burgeri" targetRef="H_Mb" />
+      <bpmn:sequenceFlow id="HF9" sourceRef="H_Mb" targetRef="H_Join" />
+      <bpmn:sequenceFlow id="HF10" sourceRef="H_Err" targetRef="H_Zamjena" />
+      <bpmn:sequenceFlow id="HF11" sourceRef="H_Zamjena" targetRef="H_Mb" />
+      <bpmn:sequenceFlow id="HF13" sourceRef="H_Join" targetRef="H_Sloziti" />
+      <bpmn:sequenceFlow id="HF14" sourceRef="H_Sloziti" targetRef="H_SPe" />
+    </bpmn:subProcess>
+    <bpmn:manualTask id="H_Pult" name="Staviti narudžbu na pult za izdavanje">
+      <bpmn:incoming>HF15</bpmn:incoming>
+      <bpmn:outgoing>PF2</bpmn:outgoing>
+    </bpmn:manualTask>
+    <bpmn:userTask id="H_Osoblje" name="Rasporediti dodatno osoblje u kuhinju">
+      <bpmn:incoming>HF18</bpmn:incoming>
+    </bpmn:userTask>
+    <bpmn:boundaryEvent id="H_BT" name="Nakon 8 minuta pripreme" cancelActivity="false" attachedToRef="H_SP">
+      <bpmn:outgoing>PF6</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="H_BT_Def">
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT8M</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:boundaryEvent>
+    <bpmn:boundaryEvent id="H_BGuzva" name="Utvrđena velika gužva u restoranu" cancelActivity="false" attachedToRef="H_SP">
+      <bpmn:outgoing>HF18</bpmn:outgoing>
+      <bpmn:escalationEventDefinition id="H_BGuzva_Def" escalationRef="Esc_Guzva" />
+    </bpmn:boundaryEvent>
+    <bpmn:boundaryEvent id="O_BPrit" name="Primljena pritužba kupca" cancelActivity="false" attachedToRef="H_SP">
+      <bpmn:outgoing>PF5</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="O_BPrit_Def" messageRef="Msg_Prituzba" />
+    </bpmn:boundaryEvent>
+    <bpmn:boundaryEvent id="O_BStatus" name="Primljen upit o statusu narudžbe" cancelActivity="false" attachedToRef="H_SP">
+      <bpmn:outgoing>PF3</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="O_BStatus_Def" messageRef="Msg_UpitStatus" />
+    </bpmn:boundaryEvent>
+    <bpmn:sequenceFlow id="OF1" sourceRef="O_StApp" targetRef="O_Tablet" />
+    <bpmn:sequenceFlow id="OF2" sourceRef="O_Tablet" targetRef="O_Mr4" />
+    <bpmn:sequenceFlow id="OF3" sourceRef="O_StKioP" targetRef="O_Mr4" />
+    <bpmn:sequenceFlow id="OF15" sourceRef="O_Mr4" targetRef="O_Mkuh" />
+    <bpmn:sequenceFlow id="OF12" sourceRef="O_StKioG" targetRef="O_Mnapl" />
+    <bpmn:sequenceFlow id="OF4" sourceRef="O_StSal" targetRef="O_M0" />
+    <bpmn:sequenceFlow id="OF5" sourceRef="O_StDT" targetRef="O_M0" />
+    <bpmn:sequenceFlow id="OF6" sourceRef="O_M0" targetRef="O_Unijeti" />
+    <bpmn:sequenceFlow id="OF7" sourceRef="O_Unijeti" targetRef="O_Loy" />
+    <bpmn:sequenceFlow id="OF8" name="Da" sourceRef="O_Loy" targetRef="O_LoyScan">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=loyaltyKod = true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="OF9" name="Ne" sourceRef="O_Loy" targetRef="O_LoyM">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=loyaltyKod = false</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="OF10" sourceRef="O_LoyScan" targetRef="O_LoyM" />
+    <bpmn:sequenceFlow id="OF11" sourceRef="O_LoyM" targetRef="O_Mnapl" />
+    <bpmn:sequenceFlow id="OF13" sourceRef="O_Mnapl" targetRef="O_Napl" />
+    <bpmn:sequenceFlow id="OF14" sourceRef="O_Napl" targetRef="O_Mkuh" />
+    <bpmn:sequenceFlow id="OF16" sourceRef="O_Mkuh" targetRef="O_Proslijediti" />
+    <bpmn:sequenceFlow id="PF1" sourceRef="O_Proslijediti" targetRef="H_SP" />
+    <bpmn:sequenceFlow id="PF3" sourceRef="O_BStatus" targetRef="O_Status" />
+    <bpmn:sequenceFlow id="PF5" sourceRef="O_BPrit" targetRef="O_Razmotriti" />
+    <bpmn:sequenceFlow id="OF21" sourceRef="O_Razmotriti" targetRef="O_Oprav" />
+    <bpmn:sequenceFlow id="OF22" name="Da" sourceRef="O_Oprav" targetRef="O_Kupon">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=opravdana = true</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="OF23" name="Ne" sourceRef="O_Oprav" targetRef="O_Objasniti">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=opravdana = false</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="OF24" sourceRef="O_Kupon" targetRef="O_OpravM" />
+    <bpmn:sequenceFlow id="OF25" sourceRef="O_Objasniti" targetRef="O_OpravM" />
+    <bpmn:sequenceFlow id="OF26" sourceRef="O_OpravM" targetRef="O_PritE" />
+    <bpmn:sequenceFlow id="PF6" sourceRef="H_BT" targetRef="O_Zaslon" />
+    <bpmn:sequenceFlow id="PF2" sourceRef="H_Pult" targetRef="O_Kanal" />
+    <bpmn:sequenceFlow id="OF30" name="Aplikacija" sourceRef="O_Kanal" targetRef="O_Dostavljacu">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=kanal = "aplikacija"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="OF31" name="Šalter / kiosk" sourceRef="O_Kanal" targetRef="O_Pult">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=kanal = "salter" or kanal = "kiosk"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="OF32" name="Drive Thru" sourceRef="O_Kanal" targetRef="O_Prozor">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=kanal = "drivethru"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="OF33" sourceRef="O_Dostavljacu" targetRef="O_Mizd" />
+    <bpmn:sequenceFlow id="OF34" sourceRef="O_Pult" targetRef="O_Mizd" />
+    <bpmn:sequenceFlow id="OF35" sourceRef="O_Prozor" targetRef="O_Mizd" />
+    <bpmn:sequenceFlow id="OF36" sourceRef="O_Mizd" targetRef="O_End" />
+    <bpmn:sequenceFlow id="HF15" sourceRef="H_SP" targetRef="H_Pult" />
+    <bpmn:sequenceFlow id="HF18" sourceRef="H_BGuzva" targetRef="H_Osoblje" />
+  </bpmn:process>
+  <bpmn:message id="Msg_Dostava" name="Narudžba za dostavu" />
+  <bpmn:message id="Msg_Predaja" name="Zapakirana narudžba">
+    <bpmn:extensionElements>
+      <zeebe:subscription correlationKey="=narudzbaId" />
+    </bpmn:extensionElements>
+  </bpmn:message>
+  <bpmn:message id="Msg_UpitDostava" name="Upit o statusu dostave">
+    <bpmn:extensionElements>
+      <zeebe:subscription correlationKey="=narudzbaId" />
+    </bpmn:extensionElements>
+  </bpmn:message>
+  <bpmn:message id="Msg_Dostavljeno" name="Narudžba dostavljena">
+    <bpmn:extensionElements>
+      <zeebe:subscription correlationKey="=narudzbaId" />
+    </bpmn:extensionElements>
+  </bpmn:message>
+  <bpmn:message id="Msg_InfoDostava" name="Status dostave">
+    <bpmn:extensionElements>
+      <zeebe:subscription correlationKey="=narudzbaId" />
+    </bpmn:extensionElements>
+  </bpmn:message>
+  <bpmn:message id="Msg_Prozvana" name="Prozvana narudžba">
+    <bpmn:extensionElements>
+      <zeebe:subscription correlationKey="=narudzbaId" />
+    </bpmn:extensionElements>
+  </bpmn:message>
+  <bpmn:message id="Msg_InfoStatus" name="Status narudžbe">
+    <bpmn:extensionElements>
+      <zeebe:subscription correlationKey="=narudzbaId" />
+    </bpmn:extensionElements>
+  </bpmn:message>
+  <bpmn:message id="Msg_Prozor" name="Narudžba na prozoru">
+    <bpmn:extensionElements>
+      <zeebe:subscription correlationKey="=narudzbaId" />
+    </bpmn:extensionElements>
+  </bpmn:message>
+  <bpmn:message id="Msg_NarApp" name="Narudžba iz aplikacije" />
+  <bpmn:message id="Msg_NarKioskP" name="Plaćena narudžba s kioska" />
+  <bpmn:message id="Msg_NarKioskG" name="Narudžba s kioska – gotovina" />
+  <bpmn:message id="Msg_NarSalter" name="Narudžba na šalteru" />
+  <bpmn:message id="Msg_NarDT" name="Narudžba na Drive Thru" />
+  <bpmn:message id="Msg_UpitStatus" name="Upit o statusu narudžbe">
+    <bpmn:extensionElements>
+      <zeebe:subscription correlationKey="=narudzbaId" />
+    </bpmn:extensionElements>
+  </bpmn:message>
+  <bpmn:message id="Msg_Prituzba" name="Pritužba kupca">
+    <bpmn:extensionElements>
+      <zeebe:subscription correlationKey="=narudzbaId" />
+    </bpmn:extensionElements>
+  </bpmn:message>
+  <bpmn:error id="Err_Kartica" name="Kartica odbijena" errorCode="KARTICA_ODBIJENA" />
+  <bpmn:error id="Err_Sastojak" name="Sastojak nedostupan" errorCode="SASTOJAK_NEDOSTUPAN" />
+  <bpmn:escalation id="Esc_Guzva" name="Velika gužva" escalationCode="VELIKA_GUZVA" />
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_McDonalds">
+      <bpmndi:BPMNShape id="P_Dostavljac_di" bpmnElement="P_Dostavljac" isHorizontal="true">
+        <dc:Bounds x="150" y="80" width="4900" height="420" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="D_Start_di" bpmnElement="D_Start">
+        <dc:Bounds x="462" y="162" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="365" y="196" width="93" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="D_Prihvatiti_di" bpmnElement="D_Prihvatiti">
+        <dc:Bounds x="540" y="140" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="D_SP_di" bpmnElement="D_SP" isExpanded="true">
+        <dc:Bounds x="680" y="110" width="3960" height="240" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="D_SPs_di" bpmnElement="D_SPs">
+        <dc:Bounds x="702" y="162" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="676" y="202" width="89" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="D_Doci_di" bpmnElement="D_Doci">
+        <dc:Bounds x="790" y="140" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="D_Preuzeti_di" bpmnElement="D_Preuzeti">
+        <dc:Bounds x="4150" y="140" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="D_Dostaviti_di" bpmnElement="D_Dostaviti">
+        <dc:Bounds x="4350" y="140" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="D_SPe_di" bpmnElement="D_SPe">
+        <dc:Bounds x="4502" y="162" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="4474" y="202" width="92" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="D_Upit_di" bpmnElement="D_Upit">
+        <dc:Bounds x="4270" y="250" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="D_BT_di" bpmnElement="D_BT">
+        <dc:Bounds x="4212" y="202" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="4107" y="228" width="97" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="DF3_di" bpmnElement="DF3">
+        <di:waypoint x="738" y="180" />
+        <di:waypoint x="790" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DF4_di" bpmnElement="DF4">
+        <di:waypoint x="890" y="180" />
+        <di:waypoint x="4150" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DF5_di" bpmnElement="DF5">
+        <di:waypoint x="4250" y="180" />
+        <di:waypoint x="4350" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DF6_di" bpmnElement="DF6">
+        <di:waypoint x="4450" y="180" />
+        <di:waypoint x="4502" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DF7_di" bpmnElement="DF7">
+        <di:waypoint x="4230" y="238" />
+        <di:waypoint x="4230" y="290" />
+        <di:waypoint x="4270" y="290" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="D_End_di" bpmnElement="D_End">
+        <dc:Bounds x="4702" y="162" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="4667" y="202" width="107" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="D_Odgovor_di" bpmnElement="D_Odgovor">
+        <dc:Bounds x="1070" y="390" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="D_BS_di" bpmnElement="D_BS">
+        <dc:Bounds x="982" y="332" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="869" y="360" width="103" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="DF1_di" bpmnElement="DF1">
+        <di:waypoint x="498" y="180" />
+        <di:waypoint x="540" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DF2_di" bpmnElement="DF2">
+        <di:waypoint x="640" y="180" />
+        <di:waypoint x="680" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DF9_di" bpmnElement="DF9">
+        <di:waypoint x="4640" y="180" />
+        <di:waypoint x="4702" y="180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="DF10_di" bpmnElement="DF10">
+        <di:waypoint x="1013" y="363" />
+        <di:waypoint x="1013" y="430" />
+        <di:waypoint x="1070" y="430" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="P_Kupac_di" bpmnElement="P_Kupac" isHorizontal="true">
+        <dc:Bounds x="150" y="540" width="5080" height="1060" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="K_App_di" bpmnElement="K_App">
+        <dc:Bounds x="430" y="560" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="K_AppPreuzeti_di" bpmnElement="K_AppPreuzeti">
+        <dc:Bounds x="4350" y="560" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="K_AppUpit_di" bpmnElement="K_AppUpit">
+        <dc:Bounds x="4570" y="650" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="K_AppInfo_di" bpmnElement="K_AppInfo">
+        <dc:Bounds x="4722" y="672" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="4699" y="712" width="83" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="K_Msit_di" bpmnElement="K_Msit" isMarkerVisible="true">
+        <dc:Bounds x="4925" y="775" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="K_Pojesti_di" bpmnElement="K_Pojesti">
+        <dc:Bounds x="5020" y="760" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="K_End_di" bpmnElement="K_End">
+        <dc:Bounds x="5162" y="782" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="5152" y="822" width="57" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="K_Kio1_di" bpmnElement="K_Kio1">
+        <dc:Bounds x="550" y="960" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="K_KioLoy_di" bpmnElement="K_KioLoy" isMarkerVisible="true">
+        <dc:Bounds x="695" y="975" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="663" y="1028" width="114" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="K_Kio2_di" bpmnElement="K_Kio2">
+        <dc:Bounds x="780" y="870" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="K_KioLoyM_di" bpmnElement="K_KioLoyM" isMarkerVisible="true">
+        <dc:Bounds x="915" y="975" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="K_KioPay_di" bpmnElement="K_KioPay" isMarkerVisible="true">
+        <dc:Bounds x="1025" y="975" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1006" y="952" width="79" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="K_Kio3_di" bpmnElement="K_Kio3">
+        <dc:Bounds x="1170" y="960" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="K_Kio4_di" bpmnElement="K_Kio4">
+        <dc:Bounds x="1240" y="1050" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="K_Kio5_di" bpmnElement="K_Kio5">
+        <dc:Bounds x="1360" y="1050" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="K_KioM_di" bpmnElement="K_KioM" isMarkerVisible="true">
+        <dc:Bounds x="1505" y="975" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="K_Sal1_di" bpmnElement="K_Sal1">
+        <dc:Bounds x="550" y="1150" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="K_SalLoy_di" bpmnElement="K_SalLoy" isMarkerVisible="true">
+        <dc:Bounds x="695" y="1165" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="663" y="1144" width="114" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="K_Sal2_di" bpmnElement="K_Sal2">
+        <dc:Bounds x="780" y="1250" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="K_SalLoyM_di" bpmnElement="K_SalLoyM" isMarkerVisible="true">
+        <dc:Bounds x="915" y="1165" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="K_Sal3_di" bpmnElement="K_Sal3">
+        <dc:Bounds x="1000" y="1150" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="K_Pult_di" bpmnElement="K_Pult" isMarkerVisible="true">
+        <dc:Bounds x="3535" y="1165" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="K_SalPreuzeti_di" bpmnElement="K_SalPreuzeti">
+        <dc:Bounds x="3670" y="1150" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="K_SalUpit_di" bpmnElement="K_SalUpit">
+        <dc:Bounds x="3830" y="1250" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="K_SalInfo_di" bpmnElement="K_SalInfo">
+        <dc:Bounds x="3982" y="1272" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="4012" y="1292" width="84" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="K_SalPrit_di" bpmnElement="K_SalPrit">
+        <dc:Bounds x="3540" y="1350" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="K_DT1_di" bpmnElement="K_DT1">
+        <dc:Bounds x="670" y="1485" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="K_DT2_di" bpmnElement="K_DT2">
+        <dc:Bounds x="1480" y="1485" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="K_DT3_di" bpmnElement="K_DT3">
+        <dc:Bounds x="4400" y="1485" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="K_Nacin_di" bpmnElement="K_Nacin" isMarkerVisible="true">
+        <dc:Bounds x="335" y="987" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="288" y="968" width="63" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="K_Start_di" bpmnElement="K_Start">
+        <dc:Bounds x="212" y="994" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="200" y="1032" width="79" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="K_SalT1_di" bpmnElement="K_SalT1">
+        <dc:Bounds x="3742" y="1212" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3790" y="1206" width="84" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="K_SalT2_di" bpmnElement="K_SalT2">
+        <dc:Bounds x="3702" y="1212" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3569" y="1246" width="84" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="K_AppT_di" bpmnElement="K_AppT">
+        <dc:Bounds x="4402" y="622" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="4308" y="648" width="84" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="KF1_di" bpmnElement="KF1">
+        <di:waypoint x="248" y="1012" />
+        <di:waypoint x="335" y="1012" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KF2_di" bpmnElement="KF2">
+        <di:waypoint x="360" y="987" />
+        <di:waypoint x="360" y="600" />
+        <di:waypoint x="430" y="600" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="306" y="783" width="47" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KF3_di" bpmnElement="KF3">
+        <di:waypoint x="530" y="600" />
+        <di:waypoint x="4350" y="600" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KF4_di" bpmnElement="KF4">
+        <di:waypoint x="4420" y="658" />
+        <di:waypoint x="4420" y="690" />
+        <di:waypoint x="4570" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KF5_di" bpmnElement="KF5">
+        <di:waypoint x="4670" y="690" />
+        <di:waypoint x="4722" y="690" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KF7_di" bpmnElement="KF7">
+        <di:waypoint x="4450" y="600" />
+        <di:waypoint x="4950" y="600" />
+        <di:waypoint x="4950" y="775" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KF8_di" bpmnElement="KF8">
+        <di:waypoint x="4975" y="800" />
+        <di:waypoint x="5020" y="800" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KF9_di" bpmnElement="KF9">
+        <di:waypoint x="5120" y="800" />
+        <di:waypoint x="5162" y="800" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KF10_di" bpmnElement="KF10">
+        <di:waypoint x="373" y="1000" />
+        <di:waypoint x="550" y="1000" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="398" y="980" width="27" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KF11_di" bpmnElement="KF11">
+        <di:waypoint x="650" y="1000" />
+        <di:waypoint x="695" y="1000" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KF12_di" bpmnElement="KF12">
+        <di:waypoint x="720" y="975" />
+        <di:waypoint x="720" y="910" />
+        <di:waypoint x="780" y="910" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="729" y="950" width="15" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KF13_di" bpmnElement="KF13">
+        <di:waypoint x="745" y="1000" />
+        <di:waypoint x="915" y="1000" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="763" y="982" width="15" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KF14_di" bpmnElement="KF14">
+        <di:waypoint x="880" y="910" />
+        <di:waypoint x="940" y="910" />
+        <di:waypoint x="940" y="975" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KF15_di" bpmnElement="KF15">
+        <di:waypoint x="965" y="1000" />
+        <di:waypoint x="1025" y="1000" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KF16_di" bpmnElement="KF16">
+        <di:waypoint x="1075" y="1000" />
+        <di:waypoint x="1170" y="1000" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1078" y="1008" width="82" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KF17_di" bpmnElement="KF17">
+        <di:waypoint x="1050" y="1025" />
+        <di:waypoint x="1050" y="1090" />
+        <di:waypoint x="1240" y="1090" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="994" y="1060" width="45" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KF18_di" bpmnElement="KF18">
+        <di:waypoint x="1340" y="1090" />
+        <di:waypoint x="1360" y="1090" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KF19_di" bpmnElement="KF19">
+        <di:waypoint x="1270" y="1000" />
+        <di:waypoint x="1505" y="1000" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KF20_di" bpmnElement="KF20">
+        <di:waypoint x="1460" y="1090" />
+        <di:waypoint x="1530" y="1090" />
+        <di:waypoint x="1530" y="1025" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KF21_di" bpmnElement="KF21">
+        <di:waypoint x="370" y="1030" />
+        <di:waypoint x="470" y="1200" />
+        <di:waypoint x="550" y="1200" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="384" y="1048" width="29" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KF22_di" bpmnElement="KF22">
+        <di:waypoint x="650" y="1190" />
+        <di:waypoint x="695" y="1190" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KF23_di" bpmnElement="KF23">
+        <di:waypoint x="720" y="1215" />
+        <di:waypoint x="720" y="1290" />
+        <di:waypoint x="780" y="1290" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="729" y="1230" width="15" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KF24_di" bpmnElement="KF24">
+        <di:waypoint x="745" y="1190" />
+        <di:waypoint x="915" y="1190" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="763" y="1172" width="15" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KF25_di" bpmnElement="KF25">
+        <di:waypoint x="880" y="1290" />
+        <di:waypoint x="940" y="1290" />
+        <di:waypoint x="940" y="1215" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KF26_di" bpmnElement="KF26">
+        <di:waypoint x="965" y="1190" />
+        <di:waypoint x="1000" y="1190" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KF27_di" bpmnElement="KF27">
+        <di:waypoint x="1100" y="1190" />
+        <di:waypoint x="3535" y="1190" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KF28_di" bpmnElement="KF28">
+        <di:waypoint x="1555" y="1000" />
+        <di:waypoint x="3560" y="1000" />
+        <di:waypoint x="3560" y="1165" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KF29_di" bpmnElement="KF29">
+        <di:waypoint x="3585" y="1190" />
+        <di:waypoint x="3670" y="1190" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KF30_di" bpmnElement="KF30">
+        <di:waypoint x="3760" y="1248" />
+        <di:waypoint x="3760" y="1290" />
+        <di:waypoint x="3830" y="1290" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KF31_di" bpmnElement="KF31">
+        <di:waypoint x="3930" y="1290" />
+        <di:waypoint x="3982" y="1290" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KF33_di" bpmnElement="KF33">
+        <di:waypoint x="3720" y="1248" />
+        <di:waypoint x="3720" y="1390" />
+        <di:waypoint x="3640" y="1390" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KF35_di" bpmnElement="KF35">
+        <di:waypoint x="3770" y="1190" />
+        <di:waypoint x="4270" y="1190" />
+        <di:waypoint x="4270" y="800" />
+        <di:waypoint x="4925" y="800" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KF36_di" bpmnElement="KF36">
+        <di:waypoint x="360" y="1037" />
+        <di:waypoint x="360" y="1525" />
+        <di:waypoint x="670" y="1525" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="304" y="1143" width="52" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KF37_di" bpmnElement="KF37">
+        <di:waypoint x="770" y="1525" />
+        <di:waypoint x="1480" y="1525" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KF38_di" bpmnElement="KF38">
+        <di:waypoint x="1580" y="1525" />
+        <di:waypoint x="4400" y="1525" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="KF39_di" bpmnElement="KF39">
+        <di:waypoint x="4500" y="1525" />
+        <di:waypoint x="4950" y="1525" />
+        <di:waypoint x="4950" y="825" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="P_Obrada_di" bpmnElement="P_Obrada" isHorizontal="true">
+        <dc:Bounds x="150" y="1800" width="4900" height="1660" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_Kuhar_di" bpmnElement="L_Kuhar" isHorizontal="true">
+        <dc:Bounds x="180" y="2980" width="4870" height="480" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_VodKuh_di" bpmnElement="L_VodKuh" isHorizontal="true">
+        <dc:Bounds x="180" y="2820" width="4870" height="160" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_Sustav_di" bpmnElement="L_Sustav" isHorizontal="true">
+        <dc:Bounds x="180" y="2660" width="4870" height="160" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_Blagajnik_di" bpmnElement="L_Blagajnik" isHorizontal="true">
+        <dc:Bounds x="180" y="2080" width="4870" height="580" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="L_Voditelj_di" bpmnElement="L_Voditelj" isHorizontal="true">
+        <dc:Bounds x="180" y="1800" width="4870" height="280" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_StApp_di" bpmnElement="O_StApp">
+        <dc:Bounds x="462" y="2582" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="402" y="2622" width="107" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_Tablet_di" bpmnElement="O_Tablet">
+        <dc:Bounds x="550" y="2560" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_Mr4_di" bpmnElement="O_Mr4" isMarkerVisible="true">
+        <dc:Bounds x="705" y="2575" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_StKioP_di" bpmnElement="O_StKioP">
+        <dc:Bounds x="712" y="2132" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="621" y="2172" width="98" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_StKioG_di" bpmnElement="O_StKioG">
+        <dc:Bounds x="832" y="2132" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="865" y="2172" width="91" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_StSal_di" bpmnElement="O_StSal">
+        <dc:Bounds x="952" y="2132" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="996" y="2164" width="63" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_StDT_di" bpmnElement="O_StDT">
+        <dc:Bounds x="1072" y="2132" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1126" y="2140" width="63" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_M0_di" bpmnElement="O_M0" isMarkerVisible="true">
+        <dc:Bounds x="1065" y="2275" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_Unijeti_di" bpmnElement="O_Unijeti">
+        <dc:Bounds x="1160" y="2260" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_Loy_di" bpmnElement="O_Loy" isMarkerVisible="true">
+        <dc:Bounds x="1305" y="2275" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1265" y="2328" width="111" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_LoyScan_di" bpmnElement="O_LoyScan">
+        <dc:Bounds x="1280" y="2110" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_LoyM_di" bpmnElement="O_LoyM" isMarkerVisible="true">
+        <dc:Bounds x="1425" y="2275" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_Mnapl_di" bpmnElement="O_Mnapl" isMarkerVisible="true">
+        <dc:Bounds x="1545" y="2275" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_Napl_di" bpmnElement="O_Napl" isExpanded="true">
+        <dc:Bounds x="1650" y="2110" width="760" height="450" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="N_St_di" bpmnElement="N_St">
+        <dc:Bounds x="1672" y="2282" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1657" y="2333" width="86" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="N_M_di" bpmnElement="N_M" isMarkerVisible="true">
+        <dc:Bounds x="1755" y="2275" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="N_Nacin_di" bpmnElement="N_Nacin" isMarkerVisible="true">
+        <dc:Bounds x="1855" y="2275" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1800" y="2254" width="79" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="N_Mob_di" bpmnElement="N_Mob">
+        <dc:Bounds x="1960" y="2160" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="N_Got_di" bpmnElement="N_Got">
+        <dc:Bounds x="1960" y="2260" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="N_Kar_di" bpmnElement="N_Kar">
+        <dc:Bounds x="1960" y="2360" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="N_Mp_di" bpmnElement="N_Mp" isMarkerVisible="true">
+        <dc:Bounds x="2115" y="2275" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="N_Racun_di" bpmnElement="N_Racun">
+        <dc:Bounds x="2200" y="2260" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="N_End_di" bpmnElement="N_End">
+        <dc:Bounds x="2342" y="2282" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2315" y="2322" width="90" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="N_Drugi_di" bpmnElement="N_Drugi">
+        <dc:Bounds x="1820" y="2460" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="N_Err_di" bpmnElement="N_Err">
+        <dc:Bounds x="1992" y="2422" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2035" y="2450" width="79" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="NF1_di" bpmnElement="NF1">
+        <di:waypoint x="1708" y="2300" />
+        <di:waypoint x="1755" y="2300" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="NF2_di" bpmnElement="NF2">
+        <di:waypoint x="1805" y="2300" />
+        <di:waypoint x="1855" y="2300" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="NF3_di" bpmnElement="NF3">
+        <di:waypoint x="1880" y="2275" />
+        <di:waypoint x="1880" y="2200" />
+        <di:waypoint x="1960" y="2200" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1890" y="2180" width="39" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="NF4_di" bpmnElement="NF4">
+        <di:waypoint x="1905" y="2300" />
+        <di:waypoint x="1960" y="2300" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1909" y="2304" width="45" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="NF5_di" bpmnElement="NF5">
+        <di:waypoint x="1880" y="2325" />
+        <di:waypoint x="1880" y="2400" />
+        <di:waypoint x="1960" y="2400" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1892" y="2380" width="35" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="NF6_di" bpmnElement="NF6">
+        <di:waypoint x="2060" y="2200" />
+        <di:waypoint x="2140" y="2200" />
+        <di:waypoint x="2140" y="2275" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="NF7_di" bpmnElement="NF7">
+        <di:waypoint x="2060" y="2300" />
+        <di:waypoint x="2115" y="2300" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="NF8_di" bpmnElement="NF8">
+        <di:waypoint x="2060" y="2400" />
+        <di:waypoint x="2140" y="2400" />
+        <di:waypoint x="2140" y="2325" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="NF9_di" bpmnElement="NF9">
+        <di:waypoint x="2165" y="2300" />
+        <di:waypoint x="2200" y="2300" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="NF10_di" bpmnElement="NF10">
+        <di:waypoint x="2300" y="2300" />
+        <di:waypoint x="2342" y="2300" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="NF11_di" bpmnElement="NF11">
+        <di:waypoint x="2010" y="2458" />
+        <di:waypoint x="2010" y="2500" />
+        <di:waypoint x="1920" y="2500" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="NF12_di" bpmnElement="NF12">
+        <di:waypoint x="1820" y="2500" />
+        <di:waypoint x="1780" y="2500" />
+        <di:waypoint x="1780" y="2325" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="O_Mkuh_di" bpmnElement="O_Mkuh" isMarkerVisible="true">
+        <dc:Bounds x="2455" y="2575" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_Proslijediti_di" bpmnElement="O_Proslijediti">
+        <dc:Bounds x="2430" y="2700" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_Status_di" bpmnElement="O_Status">
+        <dc:Bounds x="2850" y="2110" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_Razmotriti_di" bpmnElement="O_Razmotriti">
+        <dc:Bounds x="3290" y="1900" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_Oprav_di" bpmnElement="O_Oprav" isMarkerVisible="true">
+        <dc:Bounds x="3435" y="1915" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3431" y="1968" width="59" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_Kupon_di" bpmnElement="O_Kupon">
+        <dc:Bounds x="3530" y="1810" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_Objasniti_di" bpmnElement="O_Objasniti">
+        <dc:Bounds x="3530" y="1990" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_OpravM_di" bpmnElement="O_OpravM" isMarkerVisible="true">
+        <dc:Bounds x="3675" y="1915" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_PritE_di" bpmnElement="O_PritE">
+        <dc:Bounds x="3782" y="1922" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3759" y="1962" width="82" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_Zaslon_di" bpmnElement="O_Zaslon">
+        <dc:Bounds x="3370" y="2700" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_Kanal_di" bpmnElement="O_Kanal" isMarkerVisible="true">
+        <dc:Bounds x="3795" y="2275" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3731" y="2323" width="78" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_Dostavljacu_di" bpmnElement="O_Dostavljacu">
+        <dc:Bounds x="4150" y="2110" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_Pult_di" bpmnElement="O_Pult">
+        <dc:Bounds x="3910" y="2260" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_Prozor_di" bpmnElement="O_Prozor">
+        <dc:Bounds x="4030" y="2390" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_Mizd_di" bpmnElement="O_Mizd" isMarkerVisible="true">
+        <dc:Bounds x="4315" y="2275" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_End_di" bpmnElement="O_End">
+        <dc:Bounds x="4442" y="2282" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="4418" y="2322" width="84" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="H_SP_di" bpmnElement="H_SP" isExpanded="true">
+        <dc:Bounds x="2560" y="3030" width="840" height="420" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="H_SPs_di" bpmnElement="H_SPs">
+        <dc:Bounds x="2582" y="3162" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2578" y="3202" width="45" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="H_And_di" bpmnElement="H_And">
+        <dc:Bounds x="2665" y="3155" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="H_Pomfrit_di" bpmnElement="H_Pomfrit">
+        <dc:Bounds x="2780" y="3040" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="H_Napitci_di" bpmnElement="H_Napitci">
+        <dc:Bounds x="2780" y="3140" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="H_Burgeri_di" bpmnElement="H_Burgeri">
+        <dc:Bounds x="2780" y="3240" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="H_Mb_di" bpmnElement="H_Mb" isMarkerVisible="true">
+        <dc:Bounds x="2935" y="3255" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="H_Zamjena_di" bpmnElement="H_Zamjena">
+        <dc:Bounds x="2850" y="3340" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="H_Join_di" bpmnElement="H_Join">
+        <dc:Bounds x="3035" y="3155" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="H_Sloziti_di" bpmnElement="H_Sloziti">
+        <dc:Bounds x="3130" y="3140" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="H_SPe_di" bpmnElement="H_SPe">
+        <dc:Bounds x="3282" y="3162" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3256" y="3202" width="89" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="H_Err_di" bpmnElement="H_Err">
+        <dc:Bounds x="2812" y="3302" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2746" y="3330" width="58" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="HF2_di" bpmnElement="HF2">
+        <di:waypoint x="2618" y="3180" />
+        <di:waypoint x="2665" y="3180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="HF3_di" bpmnElement="HF3">
+        <di:waypoint x="2690" y="3155" />
+        <di:waypoint x="2690" y="3080" />
+        <di:waypoint x="2780" y="3080" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="HF4_di" bpmnElement="HF4">
+        <di:waypoint x="2715" y="3180" />
+        <di:waypoint x="2780" y="3180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="HF5_di" bpmnElement="HF5">
+        <di:waypoint x="2690" y="3205" />
+        <di:waypoint x="2690" y="3280" />
+        <di:waypoint x="2780" y="3280" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="HF6_di" bpmnElement="HF6">
+        <di:waypoint x="2880" y="3080" />
+        <di:waypoint x="3060" y="3080" />
+        <di:waypoint x="3060" y="3155" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="HF7_di" bpmnElement="HF7">
+        <di:waypoint x="2880" y="3180" />
+        <di:waypoint x="3035" y="3180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="HF8_di" bpmnElement="HF8">
+        <di:waypoint x="2880" y="3280" />
+        <di:waypoint x="2935" y="3280" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="HF9_di" bpmnElement="HF9">
+        <di:waypoint x="2985" y="3280" />
+        <di:waypoint x="3060" y="3280" />
+        <di:waypoint x="3060" y="3205" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="HF10_di" bpmnElement="HF10">
+        <di:waypoint x="2830" y="3338" />
+        <di:waypoint x="2830" y="3380" />
+        <di:waypoint x="2850" y="3380" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="HF11_di" bpmnElement="HF11">
+        <di:waypoint x="2950" y="3380" />
+        <di:waypoint x="2960" y="3380" />
+        <di:waypoint x="2960" y="3305" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="HF13_di" bpmnElement="HF13">
+        <di:waypoint x="3085" y="3180" />
+        <di:waypoint x="3130" y="3180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="HF14_di" bpmnElement="HF14">
+        <di:waypoint x="3230" y="3180" />
+        <di:waypoint x="3282" y="3180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="H_Pult_di" bpmnElement="H_Pult">
+        <dc:Bounds x="3410" y="3140" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="H_Osoblje_di" bpmnElement="H_Osoblje">
+        <dc:Bounds x="2790" y="2860" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="H_BT_di" bpmnElement="H_BT">
+        <dc:Bounds x="3282" y="3012" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3321" y="2980" width="78" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="H_BGuzva_di" bpmnElement="H_BGuzva">
+        <dc:Bounds x="2682" y="3012" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2585" y="2996" width="109" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_BPrit_di" bpmnElement="O_BPrit">
+        <dc:Bounds x="3152" y="3012" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3196" y="2980" width="89" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="O_BStatus_di" bpmnElement="O_BStatus">
+        <dc:Bounds x="3032" y="3012" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2943" y="2980" width="85" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="OF1_di" bpmnElement="OF1">
+        <di:waypoint x="498" y="2600" />
+        <di:waypoint x="550" y="2600" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="OF2_di" bpmnElement="OF2">
+        <di:waypoint x="650" y="2600" />
+        <di:waypoint x="705" y="2600" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="OF3_di" bpmnElement="OF3">
+        <di:waypoint x="730" y="2168" />
+        <di:waypoint x="730" y="2575" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="OF4_di" bpmnElement="OF4">
+        <di:waypoint x="970" y="2168" />
+        <di:waypoint x="970" y="2300" />
+        <di:waypoint x="1065" y="2300" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="OF5_di" bpmnElement="OF5">
+        <di:waypoint x="1090" y="2168" />
+        <di:waypoint x="1090" y="2275" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="OF6_di" bpmnElement="OF6">
+        <di:waypoint x="1115" y="2300" />
+        <di:waypoint x="1160" y="2300" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="OF7_di" bpmnElement="OF7">
+        <di:waypoint x="1260" y="2300" />
+        <di:waypoint x="1305" y="2300" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="OF8_di" bpmnElement="OF8">
+        <di:waypoint x="1330" y="2275" />
+        <di:waypoint x="1330" y="2190" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1339" y="2240" width="15" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="OF9_di" bpmnElement="OF9">
+        <di:waypoint x="1355" y="2300" />
+        <di:waypoint x="1425" y="2300" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1371" y="2282" width="15" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="OF10_di" bpmnElement="OF10">
+        <di:waypoint x="1380" y="2150" />
+        <di:waypoint x="1450" y="2150" />
+        <di:waypoint x="1450" y="2275" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="OF11_di" bpmnElement="OF11">
+        <di:waypoint x="1475" y="2300" />
+        <di:waypoint x="1545" y="2300" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="OF12_di" bpmnElement="OF12">
+        <di:waypoint x="850" y="2168" />
+        <di:waypoint x="850" y="2430" />
+        <di:waypoint x="1570" y="2430" />
+        <di:waypoint x="1570" y="2325" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="OF13_di" bpmnElement="OF13">
+        <di:waypoint x="1595" y="2300" />
+        <di:waypoint x="1650" y="2300" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="OF14_di" bpmnElement="OF14">
+        <di:waypoint x="2410" y="2300" />
+        <di:waypoint x="2480" y="2300" />
+        <di:waypoint x="2480" y="2575" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="OF15_di" bpmnElement="OF15">
+        <di:waypoint x="755" y="2600" />
+        <di:waypoint x="2455" y="2600" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="OF16_di" bpmnElement="OF16">
+        <di:waypoint x="2480" y="2625" />
+        <di:waypoint x="2480" y="2700" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="OF21_di" bpmnElement="OF21">
+        <di:waypoint x="3390" y="1940" />
+        <di:waypoint x="3435" y="1940" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="OF22_di" bpmnElement="OF22">
+        <di:waypoint x="3460" y="1915" />
+        <di:waypoint x="3460" y="1850" />
+        <di:waypoint x="3530" y="1850" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3469" y="1864" width="15" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="OF23_di" bpmnElement="OF23">
+        <di:waypoint x="3460" y="1965" />
+        <di:waypoint x="3460" y="2030" />
+        <di:waypoint x="3530" y="2030" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3469" y="2000" width="15" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="OF24_di" bpmnElement="OF24">
+        <di:waypoint x="3630" y="1850" />
+        <di:waypoint x="3700" y="1850" />
+        <di:waypoint x="3700" y="1915" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="OF25_di" bpmnElement="OF25">
+        <di:waypoint x="3630" y="2030" />
+        <di:waypoint x="3700" y="2030" />
+        <di:waypoint x="3700" y="1965" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="OF26_di" bpmnElement="OF26">
+        <di:waypoint x="3725" y="1940" />
+        <di:waypoint x="3782" y="1940" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="OF30_di" bpmnElement="OF30">
+        <di:waypoint x="3820" y="2275" />
+        <di:waypoint x="3820" y="2150" />
+        <di:waypoint x="4150" y="2150" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3841" y="2130" width="47" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="OF31_di" bpmnElement="OF31">
+        <di:waypoint x="3845" y="2300" />
+        <di:waypoint x="3910" y="2300" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3849" y="2260" width="63" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="OF32_di" bpmnElement="OF32">
+        <di:waypoint x="3820" y="2325" />
+        <di:waypoint x="3820" y="2430" />
+        <di:waypoint x="4030" y="2430" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3832" y="2434" width="52" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="OF33_di" bpmnElement="OF33">
+        <di:waypoint x="4250" y="2150" />
+        <di:waypoint x="4340" y="2150" />
+        <di:waypoint x="4340" y="2275" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="OF34_di" bpmnElement="OF34">
+        <di:waypoint x="4010" y="2300" />
+        <di:waypoint x="4315" y="2300" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="OF35_di" bpmnElement="OF35">
+        <di:waypoint x="4130" y="2430" />
+        <di:waypoint x="4340" y="2430" />
+        <di:waypoint x="4340" y="2325" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="OF36_di" bpmnElement="OF36">
+        <di:waypoint x="4365" y="2300" />
+        <di:waypoint x="4442" y="2300" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="HF15_di" bpmnElement="HF15">
+        <di:waypoint x="3400" y="3180" />
+        <di:waypoint x="3410" y="3180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="HF18_di" bpmnElement="HF18">
+        <di:waypoint x="2700" y="3012" />
+        <di:waypoint x="2700" y="2900" />
+        <di:waypoint x="2790" y="2900" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="PF1_di" bpmnElement="PF1">
+        <di:waypoint x="2480" y="2780" />
+        <di:waypoint x="2480" y="3180" />
+        <di:waypoint x="2560" y="3180" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="PF2_di" bpmnElement="PF2">
+        <di:waypoint x="3510" y="3180" />
+        <di:waypoint x="3640" y="3180" />
+        <di:waypoint x="3640" y="2300" />
+        <di:waypoint x="3795" y="2300" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="PF3_di" bpmnElement="PF3">
+        <di:waypoint x="3037" y="3017" />
+        <di:waypoint x="3037" y="2150" />
+        <di:waypoint x="2950" y="2150" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="PF5_di" bpmnElement="PF5">
+        <di:waypoint x="3183" y="3017" />
+        <di:waypoint x="3183" y="1940" />
+        <di:waypoint x="3290" y="1940" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="PF6_di" bpmnElement="PF6">
+        <di:waypoint x="3300" y="3012" />
+        <di:waypoint x="3300" y="2740" />
+        <di:waypoint x="3370" y="2740" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="M1_di" bpmnElement="M1">
+        <di:waypoint x="480" y="560" />
+        <di:waypoint x="480" y="198" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="493" y="510" width="104" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="M2_di" bpmnElement="M2">
+        <di:waypoint x="480" y="640" />
+        <di:waypoint x="480" y="2582" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="498" y="1750" width="130" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="M3_di" bpmnElement="M3">
+        <di:waypoint x="1220" y="1040" />
+        <di:waypoint x="1220" y="1614" />
+        <di:waypoint x="730" y="1614" />
+        <di:waypoint x="730" y="2132" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1096" y="1600" width="89" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="M4_di" bpmnElement="M4">
+        <di:waypoint x="1290" y="1130" />
+        <di:waypoint x="1290" y="1627" />
+        <di:waypoint x="850" y="1627" />
+        <di:waypoint x="850" y="2132" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1188" y="1613" width="91" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="M5_di" bpmnElement="M5">
+        <di:waypoint x="600" y="1230" />
+        <di:waypoint x="600" y="1640" />
+        <di:waypoint x="970" y="1640" />
+        <di:waypoint x="970" y="2132" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="608" y="1626" width="48" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="M6_di" bpmnElement="M6">
+        <di:waypoint x="720" y="1565" />
+        <di:waypoint x="720" y="1653" />
+        <di:waypoint x="1090" y="1653" />
+        <di:waypoint x="1090" y="2132" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="728" y="1639" width="48" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="M7_di" bpmnElement="M7">
+        <di:waypoint x="830" y="1330" />
+        <di:waypoint x="830" y="1666" />
+        <di:waypoint x="1330" y="1666" />
+        <di:waypoint x="1330" y="2110" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1346" y="1668" width="76" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="M8_di" bpmnElement="M8">
+        <di:waypoint x="1050" y="1230" />
+        <di:waypoint x="1050" y="1679" />
+        <di:waypoint x="1700" y="1679" />
+        <di:waypoint x="1700" y="2110" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1605" y="1665" width="43" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="M9_di" bpmnElement="M9">
+        <di:waypoint x="1410" y="1130" />
+        <di:waypoint x="1410" y="1692" />
+        <di:waypoint x="1760" y="1692" />
+        <di:waypoint x="1760" y="2110" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1438" y="1693" width="97" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="M10_di" bpmnElement="M10">
+        <di:waypoint x="1530" y="1565" />
+        <di:waypoint x="1530" y="1705" />
+        <di:waypoint x="1820" y="1705" />
+        <di:waypoint x="1820" y="2110" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1835" y="1699" width="43" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="M11_di" bpmnElement="M11">
+        <di:waypoint x="3960" y="2260" />
+        <di:waypoint x="3960" y="1718" />
+        <di:waypoint x="3685" y="1718" />
+        <di:waypoint x="3685" y="1230" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3835" y="1704" width="96" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="M12_di" bpmnElement="M12">
+        <di:waypoint x="4080" y="2390" />
+        <di:waypoint x="4080" y="1731" />
+        <di:waypoint x="4430" y="1731" />
+        <di:waypoint x="4430" y="1565" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="4442" y="1725" width="48" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="M13_di" bpmnElement="M13">
+        <di:waypoint x="4200" y="2110" />
+        <di:waypoint x="4200" y="220" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="4213" y="1760" width="104" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="M14_di" bpmnElement="M14">
+        <di:waypoint x="3880" y="1330" />
+        <di:waypoint x="3880" y="1744" />
+        <di:waypoint x="3063" y="1744" />
+        <di:waypoint x="3063" y="3017" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3080" y="1730" width="68" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="M15_di" bpmnElement="M15">
+        <di:waypoint x="2900" y="2110" />
+        <di:waypoint x="2900" y="1757" />
+        <di:waypoint x="4000" y="1757" />
+        <di:waypoint x="4000" y="1308" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="4013" y="1751" width="81" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="M16_di" bpmnElement="M16">
+        <di:waypoint x="3590" y="1430" />
+        <di:waypoint x="3590" y="1770" />
+        <di:waypoint x="3157" y="1770" />
+        <di:waypoint x="3157" y="3017" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="3306" y="1771" width="41" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="M17_di" bpmnElement="M17">
+        <di:waypoint x="4320" y="330" />
+        <di:waypoint x="4320" y="1783" />
+        <di:waypoint x="3050" y="1783" />
+        <di:waypoint x="3050" y="3012" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="4190" y="1784" width="68" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="M18_di" bpmnElement="M18">
+        <di:waypoint x="4400" y="220" />
+        <di:waypoint x="4400" y="560" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="4408" y="510" width="48" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="M19_di" bpmnElement="M19">
+        <di:waypoint x="4620" y="650" />
+        <di:waypoint x="4620" y="512" />
+        <di:waypoint x="987" y="512" />
+        <di:waypoint x="987" y="363" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1314" y="498" width="109" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="M20_di" bpmnElement="M20">
+        <di:waypoint x="1120" y="470" />
+        <di:waypoint x="1120" y="526" />
+        <di:waypoint x="4740" y="526" />
+        <di:waypoint x="4740" y="672" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1308" y="528" width="73" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
